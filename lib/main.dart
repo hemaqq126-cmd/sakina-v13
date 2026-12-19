@@ -1,0 +1,898 @@
+import 'dart:ui' show FontFeature;
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'ayat_data.dart';
+import 'cities.dart';
+import 'daily.dart';
+import 'more_pages.dart';
+import 'native_bridge.dart';
+import 'prayer_home.dart';
+import 'prayer_times.dart';
+
+const ink = Color(0xFF07130F);
+const deep = Color(0xFF0D211A);
+const emerald = Color(0xFF174333);
+const gold = Color(0xFFD2B477);
+const ivory = Color(0xFFF1E8D5);
+const muted = Color(0xFFAFB9AE);
+
+void main() => runApp(const SakinaApp());
+
+class SakinaApp extends StatelessWidget {
+  const SakinaApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'SAKINA | سكينة',
+        builder: (context, child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink()),
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: ink,
+          colorScheme: const ColorScheme.dark(
+              primary: gold, secondary: emerald, surface: deep),
+          useMaterial3: true,
+          fontFamily: 'sans-serif',
+        ),
+        home: const SakinaShell(),
+      );
+}
+
+class Dhikr {
+  final String title, subtitle, source;
+  final int suggestedGoal;
+  const Dhikr(this.title, this.subtitle, this.source, this.suggestedGoal);
+}
+
+const dhikrItems = <Dhikr>[
+  Dhikr('سُبْحَانَ اللَّهِ', 'تنزيه الله تعالى عن كل نقص', 'ذكر مطلق', 33),
+  Dhikr('الْحَمْدُ لِلَّهِ', 'الثناء على الله وحمده', 'ذكر مطلق', 33),
+  Dhikr('اللَّهُ أَكْبَرُ', 'الله أكبر من كل شيء', 'ذكر مطلق', 34),
+  Dhikr('أَسْتَغْفِرُ اللَّهَ', 'طلب المغفرة من الله',
+      'صحيح مسلم: كان النبي ﷺ يستغفر الله ويتوب إليه في اليوم مائة مرة', 100),
+  Dhikr('لَا إِلَهَ إِلَّا اللَّهُ', 'إفراد الله بالعبادة', 'ذكر مطلق', 100),
+  Dhikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'تفويض الأمر والاستعانة بالله',
+      'متفق عليه: كنز من كنوز الجنة', 100),
+];
+
+class SakinaShell extends StatefulWidget {
+  const SakinaShell({super.key});
+  @override
+  State<SakinaShell> createState() => _SakinaShellState();
+}
+
+class _SakinaShellState extends State<SakinaShell>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  int tab = 0, count = 0, total = 0, today = 0, goal = 33, selectedDhikr = 0;
+  int wirdTarget = 100;
+  Map<String, int> days = <String, int>{};
+  Map<String, int> adhkarDone = <String, int>{};
+  String adhkarDay = '';
+  bool haptics = true;
+  bool sound = true;
+  bool adhanOn = true;
+  bool fromGps = true;
+  bool exactGranted = false;
+  City place = egyptCities[3];
+  late PrayerTimes times = _computeFor(place, DateTime.now());
+
+  late final AnimationController ambience = AnimationController(
+      vsync: this, duration: const Duration(seconds: 18))
+    ..repeat();
+  late final AnimationController pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+      lowerBound: .96,
+      upperBound: 1)
+    ..repeat(reverse: true);
+
+  static PrayerTimes _computeFor(City c, DateTime day) => PrayerTimes.compute(
+      latitude: c.lat, longitude: c.lng, date: day);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ambience.dispose();
+    pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshPrayerState();
+    } else if (state == AppLifecycleState.paused) {
+      _pushWidget();
+    }
+  }
+
+  String get _todayKey {
+    final d = DateTime.now();
+    return 'today_${d.year}_${d.month}_${d.day}';
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    final savedDay = p.getString('day_key');
+    final savedCity = p.getInt('city_index') ?? 3;
+    if (!mounted) return;
+    setState(() {
+      count = p.getInt('count') ?? 0;
+      total = p.getInt('total') ?? 0;
+      goal = p.getInt('goal') ?? 33;
+      selectedDhikr =
+          (p.getInt('dhikr') ?? 0).clamp(0, dhikrItems.length - 1).toInt();
+      haptics = p.getBool('haptics') ?? true;
+      sound = p.getBool('sound') ?? true;
+      adhanOn = p.getBool('adhan_on') ?? true;
+      fromGps = p.getBool('use_gps') ?? true;
+      place = egyptCities[savedCity.clamp(0, egyptCities.length - 1).toInt()];
+      days = decodeDays(p.getString('days_json'));
+      if (savedDay == _todayKey && (days[_todayKey] ?? 0) == 0) {
+        days[_todayKey] = p.getInt(_todayKey) ?? 0;
+      }
+      today = days[_todayKey] ?? 0;
+      wirdTarget = p.getInt('wird_target') ?? 100;
+      adhkarDay = p.getString('adhkar_day') ?? '';
+      adhkarDone = adhkarDay == _todayKey
+          ? decodeDays(p.getString('adhkar_json'))
+          : <String, int>{};
+      times = _computeFor(place, DateTime.now());
+    });
+    await _refreshPrayerState();
+    if (fromGps) await _locateQuietly();
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('count', count);
+    await p.setInt('total', total);
+    await p.setInt('goal', goal);
+    await p.setInt('dhikr', selectedDhikr);
+    await p.setBool('haptics', haptics);
+    await p.setBool('sound', sound);
+    await p.setBool('adhan_on', adhanOn);
+    await p.setBool('use_gps', fromGps);
+    await p.setInt('city_index', egyptCities.indexOf(place));
+    await p.setString('day_key', _todayKey);
+    await p.setInt(_todayKey, today);
+    await p.setString('days_json', encodeDays(days));
+    await p.setInt('wird_target', wirdTarget);
+    await p.setString('adhkar_day', _todayKey);
+    await p.setString('adhkar_json', encodeDays(adhkarDone));
+  }
+
+  Future<void> _refreshPrayerState() async {
+    final granted = await NativeBridge.exactAlarmGranted();
+    if (!mounted) return;
+    setState(() {
+      exactGranted = granted;
+      times = _computeFor(place, DateTime.now());
+    });
+    await _scheduleAdhan();
+    _pushWidget();
+  }
+
+  void _pushWidget() {
+    final next = times.nextAfter(DateTime.now());
+    NativeBridge.updateWidget(next.name, next.clock, '$today');
+  }
+
+  /// Asks the phone where it is; falls back silently to the chosen city.
+  Future<void> _locateQuietly() async {
+    final fix = await NativeBridge.locate();
+    if (fix == null || !mounted) return;
+    final parts = fix.split(',');
+    if (parts.length != 2) return;
+    final lat = double.tryParse(parts[0]);
+    final lng = double.tryParse(parts[1]);
+    if (lat == null || lng == null) return;
+    setState(() {
+      times = PrayerTimes.compute(
+          latitude: lat, longitude: lng, date: DateTime.now());
+      fromGps = true;
+    });
+    await _save();
+    await _scheduleAdhan();
+  }
+
+  Future<void> _locateFromButton() async {
+    final fix = await NativeBridge.locate();
+    if (!mounted) return;
+    if (fix == null) {
+      _snack('مش قادر أوصل للموقع. اختار مدينتك من القايمة.');
+      return;
+    }
+    final parts = fix.split(',');
+    final lat = double.tryParse(parts[0]);
+    final lng = double.tryParse(parts[1]);
+    if (lat == null || lng == null) return;
+    setState(() {
+      times = PrayerTimes.compute(
+          latitude: lat, longitude: lng, date: DateTime.now());
+      fromGps = true;
+    });
+    await _save();
+    await _scheduleAdhan();
+    _snack('ظبطت المواقيت على موقعك الحالي.');
+  }
+
+  /// Schedules the next ten days of adhan with Android, so it fires with the
+  /// screen off and keeps firing if the app is not opened for a while.
+  Future<void> _scheduleAdhan() async {
+    if (!adhanOn) {
+      await NativeBridge.cancelAdhan();
+      return;
+    }
+    final now = DateTime.now();
+    final at = <int>[];
+    final labels = <String>[];
+    for (var d = 0; d < 10; d++) {
+      final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+      final t = _computeFor(place, day);
+      for (final entry in t.day) {
+        if (entry.time.isAfter(now.add(const Duration(seconds: 20)))) {
+          at.add(entry.time.millisecondsSinceEpoch);
+          labels.add(entry.name);
+        }
+      }
+    }
+    await NativeBridge.scheduleAdhan(at, labels);
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(text, style: const TextStyle(color: ivory)),
+        backgroundColor: deep,
+        behavior: SnackBarBehavior.floating,
+      ));
+  }
+
+  void _tapDhikr() {
+    setState(() {
+      count++;
+      total++;
+      today++;
+      days[_todayKey] = (days[_todayKey] ?? 0) + 1;
+    });
+    if (haptics) HapticFeedback.selectionClick();
+    if (sound) NativeBridge.tapSound();
+    _save();
+  }
+
+  void _countAdhkar(String key, int done, int target) {
+    if (done >= target) return;
+    setState(() => adhkarDone[key] = done + 1);
+    if (haptics) HapticFeedback.selectionClick();
+    if (sound) NativeBridge.tapSound();
+    _save();
+  }
+
+  void _resetAdhkar() {
+    setState(() => adhkarDone = <String, int>{});
+    _save();
+  }
+
+  void _reset() {
+    setState(() => count = 0);
+    _save();
+  }
+
+  void _chooseDhikr(int i) {
+    setState(() {
+      selectedDhikr = i;
+      goal = dhikrItems[i].suggestedGoal;
+      count = 0;
+    });
+    _save();
+  }
+
+  Future<void> _pickPlace() async {
+    final picked = await showModalBottomSheet<Object>(
+      context: context,
+      backgroundColor: deep,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 18, 18, 8),
+              child: Text('اختار مدينتك',
+                  style: TextStyle(
+                      color: ivory, fontSize: 20, fontWeight: FontWeight.bold)),
+            ),
+            TextButton.icon(
+              onPressed: () => Navigator.pop(ctx, 'gps'),
+              icon: const Icon(Icons.my_location, size: 18, color: gold),
+              label: const Text('استخدم موقعي الحالي',
+                  style: TextStyle(color: gold)),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: egyptCities.length,
+                itemBuilder: (c, i) {
+                  final city = egyptCities[i];
+                  return ListTile(
+                    title: Text(city.name,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(color: ivory, fontSize: 17)),
+                    trailing: !fromGps && city.name == place.name
+                        ? const Icon(Icons.check, color: gold, size: 18)
+                        : null,
+                    onTap: () => Navigator.pop(ctx, city),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    if (picked is String) {
+      await _locateFromButton();
+      return;
+    }
+    if (picked is City) {
+      setState(() {
+        place = picked;
+        fromGps = false;
+        times = _computeFor(place, DateTime.now());
+      });
+      await _save();
+      await _scheduleAdhan();
+    }
+  }
+
+  Future<void> _toggleAdhan(bool v) async {
+    setState(() => adhanOn = v);
+    await _save();
+    if (v) {
+      await NativeBridge.requestNotificationPermission();
+      await _refreshPrayerState();
+      if (!mounted) return;
+      if (!exactGranted) {
+        _snack('فعّل «التنبيهات والمنبهات» من الإعدادات عشان الأذان يشتغل والتلفون مقفول.');
+      }
+    } else {
+      await NativeBridge.cancelAdhan();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      PrayerHomePage(
+        times: times,
+        placeLabel: fromGps ? 'موقعي الحالي' : place.name,
+        fromGps: fromGps,
+        onPickPlace: _pickPlace,
+        today: today,
+        total: total,
+        onStart: () => setState(() => tab = 1),
+        adhanOn: adhanOn,
+        onAdhanToggle: _toggleAdhan,
+        exactGranted: exactGranted,
+        onFixPermission: () async {
+          await NativeBridge.openExactAlarmSettings();
+          await Future<void>.delayed(const Duration(seconds: 2));
+          await _refreshPrayerState();
+        },
+        onTestAdhan: () => NativeBridge.playAdhanNow(),
+        wirdCard: WirdCard(
+          today: today,
+          target: wirdTarget,
+          missed: Daily.missedYesterday(days, DateTime.now(), wirdTarget),
+        ),
+        ayahCard: AyahCard(
+          ayah: dailyAyat[
+              Daily.ayahIndexFor(DateTime.now(), dailyAyat.length)],
+        ),
+      ),
+      _TasbeehPage(
+        count: count,
+        goal: goal,
+        dhikr: dhikrItems[selectedDhikr],
+        pulse: pulse,
+        onTap: _tapDhikr,
+        onReset: _reset,
+        onGoal: (v) {
+          setState(() => goal = v);
+          _save();
+        },
+        onChoose: () => _showDhikrPicker(),
+      ),
+      AdhkarPage(
+        done: adhkarDone,
+        onCount: _countAdhkar,
+        onReset: _resetAdhkar,
+      ),
+      ProgressPage(days: days, now: DateTime.now()),
+      _SettingsPage(
+        haptics: haptics,
+        onHaptics: (v) {
+          setState(() => haptics = v);
+          _save();
+        },
+        sound: sound,
+        onSound: (v) {
+          setState(() => sound = v);
+          _save();
+          if (v) NativeBridge.tapSound();
+        },
+        adhanOn: adhanOn,
+        onAdhan: _toggleAdhan,
+        placeLabel: fromGps ? 'موقعي الحالي' : place.name,
+        onPickPlace: _pickPlace,
+        exactGranted: exactGranted,
+        onFixPermission: () async {
+          await NativeBridge.openExactAlarmSettings();
+          await Future<void>.delayed(const Duration(seconds: 2));
+          await _refreshPrayerState();
+        },
+        onTestAdhan: () => NativeBridge.playAdhanNow(),
+        onLocate: _locateFromButton,
+      ),
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: Stack(children: [
+          Positioned.fill(
+              child: AnimatedBuilder(
+                  animation: ambience,
+                  builder: (_, __) => CustomPaint(
+                      painter: StarFieldPainter(ambience.value)))),
+          IndexedStack(index: tab, children: pages),
+        ]),
+      ),
+      bottomNavigationBar: NavigationBar(
+        height: 70,
+        backgroundColor: const Color(0xFF0B1C15),
+        indicatorColor: gold.withOpacity(.16),
+        selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.mosque_outlined), label: 'المواقيت'),
+          NavigationDestination(
+              icon: Icon(Icons.radio_button_checked), label: 'السبحة'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
+          NavigationDestination(icon: Icon(Icons.insights_rounded), label: 'إنجازي'),
+          NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'الإعدادات'),
+        ],
+      ),
+    );
+  }
+
+  void _showDhikrPicker() => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: deep,
+        builder: (ctx) => SafeArea(
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(18), children: [
+            const Text('اختر الذكر',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: ivory, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < dhikrItems.length; i++)
+              ListTile(
+                title: Text(dhikrItems[i].title,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(color: ivory, fontSize: 19)),
+                subtitle: Text('الهدف المقترح: ${dhikrItems[i].suggestedGoal}',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(color: muted)),
+                onTap: () {
+                  _chooseDhikr(i);
+                  Navigator.pop(ctx);
+                },
+              ),
+          ]),
+        ),
+      );
+}
+
+class PageFrame extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const PageFrame({super.key, required this.title, required this.child});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF11291F), ink, Color(0xFF050B08)])),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: ivory,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .3)),
+              const SizedBox(height: 14),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      );
+}
+
+class _TasbeehPage extends StatelessWidget {
+  final int count, goal;
+  final Dhikr dhikr;
+  final AnimationController pulse;
+  final VoidCallback onTap, onReset, onChoose;
+  final ValueChanged<int> onGoal;
+  const _TasbeehPage(
+      {required this.count,
+      required this.goal,
+      required this.dhikr,
+      required this.pulse,
+      required this.onTap,
+      required this.onReset,
+      required this.onGoal,
+      required this.onChoose});
+
+  @override
+  Widget build(BuildContext context) => PageFrame(
+        title: 'السبحة',
+        child: LayoutBuilder(builder: (context, box) {
+          final done = goal > 0 && count >= goal;
+          return Column(
+            children: [
+              const SizedBox(height: 6),
+              Text(
+                dhikr.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                    fontFamily: 'Amiri',
+                    color: ivory,
+                    fontSize: 28,
+                    height: 1.7,
+                    fontWeight: FontWeight.w700),
+              ),
+              TextButton.icon(
+                  onPressed: onChoose,
+                  icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+                  label: const Text('تغيير الذكر'),
+                  style: TextButton.styleFrom(foregroundColor: gold)),
+              Expanded(
+                child: LayoutBuilder(builder: (c, rb) {
+                  final side =
+                      math.max(120.0, math.min(rb.maxWidth, rb.maxHeight));
+                  return GestureDetector(
+                onTap: onTap,
+                child: SizedBox(
+                  width: side,
+                  height: side,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      AnimatedBuilder(
+                        animation: pulse,
+                        builder: (_, __) => CustomPaint(
+                          size: Size(side, side),
+                          painter: TasbeehRingPainter(
+                            count: count,
+                            goal: goal,
+                            phase: pulse.value,
+                            done: done,
+                          ),
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('$count',
+                              key: const Key('counter'),
+                              style: const TextStyle(
+                                  color: gold,
+                                  fontSize: 82,
+                                  fontWeight: FontWeight.w200,
+                                  height: 1.0,
+                                  fontFeatures: [FontFeature.tabularFigures()])),
+                          const SizedBox(height: 4),
+                          Text(goal > 0 ? 'من $goal' : 'بلا هدف',
+                              style: const TextStyle(color: muted, fontSize: 13)),
+                          if (done) ...[
+                            const SizedBox(height: 6),
+                            const Text('تمّ العدد',
+                                style: TextStyle(
+                                    color: gold,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1)),
+                          ] else ...[
+                            const SizedBox(height: 10),
+                            const Text('دوس للتسبيح',
+                                style: TextStyle(color: muted, fontSize: 12)),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+                }),
+              ),
+              Wrap(alignment: WrapAlignment.center, spacing: 9, children: [
+                for (final v in [33, 100, 1000])
+                  ChoiceChip(
+                      label: Text('$v'),
+                      selected: goal == v,
+                      onSelected: (_) => onGoal(v),
+                      selectedColor: gold.withOpacity(.24),
+                      labelStyle: TextStyle(color: goal == v ? gold : ivory))
+              ]),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                  onPressed: onReset,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('تصفير عداد الجلسة'),
+                  style: TextButton.styleFrom(foregroundColor: muted)),
+            ],
+          );
+        }),
+      );
+}
+
+/// The masbaha itself: a ring of beads that fills with light as he counts, the
+/// current bead breathing, and a closing ring when the goal is reached.
+class TasbeehRingPainter extends CustomPainter {
+  final int count, goal;
+  final double phase;
+  final bool done;
+  const TasbeehRingPainter(
+      {required this.count,
+      required this.goal,
+      required this.phase,
+      required this.done});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2 - 14;
+    final n = goal > 0 ? math.min(33, goal) : 33;
+    final frac = goal > 0 ? (count / goal).clamp(0.0, 1.0) : (count % n) / n;
+    final lit = frac * n;
+    final beadR = math.max(3.0, math.min(9.0, radius * 0.085));
+
+    final glow = Paint()
+      ..shader = RadialGradient(colors: [
+        gold.withOpacity(done ? .22 : .12),
+        emerald.withOpacity(.06),
+        Colors.transparent
+      ]).createShader(Rect.fromCircle(center: center, radius: radius * 1.1));
+    canvas.drawCircle(center, radius * 1.12, glow);
+
+    canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = gold.withOpacity(.14));
+
+    if (frac > 0) {
+      canvas.drawArc(
+          Rect.fromCircle(center: center, radius: radius),
+          -math.pi / 2,
+          frac * math.pi * 2,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.4
+            ..strokeCap = StrokeCap.round
+            ..color = gold.withOpacity(.55));
+    }
+
+    for (var i = 0; i < n; i++) {
+      final a = (i / n) * math.pi * 2 - math.pi / 2;
+      final pos = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
+      final isCurrent = i == (lit.floor() % n) && !done;
+      if (i < lit.floor()) {
+        canvas.drawCircle(
+            pos,
+            beadR,
+            Paint()
+              ..color = const Color(0xFFE6C489)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+        canvas.drawCircle(
+            pos, beadR * .62, Paint()..color = const Color(0xFFFFE9BE));
+      } else if (isCurrent) {
+        final pulseR = beadR * (1.15 + 0.25 * phase);
+        canvas.drawCircle(
+            pos,
+            pulseR * 2.2,
+            Paint()
+              ..color = gold.withOpacity(.30)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+        canvas.drawCircle(pos, pulseR, Paint()..color = const Color(0xFFFFF6E2));
+      } else {
+        canvas.drawCircle(pos, beadR * .82, Paint()..color = const Color(0xFF1D3A2E));
+        canvas.drawCircle(
+            pos,
+            beadR * .82,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = gold.withOpacity(.22));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant TasbeehRingPainter old) =>
+      old.count != count ||
+      old.goal != goal ||
+      old.phase != phase ||
+      old.done != done;
+}
+
+class _SettingsPage extends StatelessWidget {
+  final bool haptics, sound, adhanOn, exactGranted;
+  final ValueChanged<bool> onHaptics, onSound, onAdhan;
+  final String placeLabel;
+  final VoidCallback onPickPlace, onFixPermission, onTestAdhan, onLocate;
+  const _SettingsPage({
+    required this.haptics,
+    required this.onHaptics,
+    required this.sound,
+    required this.onSound,
+    required this.adhanOn,
+    required this.onAdhan,
+    required this.placeLabel,
+    required this.onPickPlace,
+    required this.exactGranted,
+    required this.onFixPermission,
+    required this.onTestAdhan,
+    required this.onLocate,
+  });
+  @override
+  Widget build(BuildContext context) => PageFrame(
+        title: 'الإعدادات',
+        child: ListView(children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Text('الصلاة والأذان',
+                style: TextStyle(
+                    color: gold, fontSize: 13, fontWeight: FontWeight.bold)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.place_outlined, color: gold),
+            title: const Text('المكان',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: ivory)),
+            subtitle: Text(placeLabel,
+                textAlign: TextAlign.right,
+                style: const TextStyle(color: muted)),
+            trailing: const Icon(Icons.chevron_left, color: gold),
+            onTap: onPickPlace,
+          ),
+          ListTile(
+            leading: const Icon(Icons.my_location, color: gold),
+            title: const Text('حدد موقعي دلوقتي',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: ivory)),
+            subtitle: const Text('بيحتاج إذن الموقع',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: muted)),
+            onTap: onLocate,
+          ),
+          SwitchListTile(
+            value: adhanOn,
+            onChanged: onAdhan,
+            activeColor: gold,
+            secondary: const Icon(Icons.volume_up_rounded, color: gold),
+            title: const Text('الأذان في وقته',
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+            subtitle: const Text('هيأذن من سماعة التلفون في الخمس مواقيت',
+                textAlign: TextAlign.right, style: TextStyle(color: muted)),
+          ),
+          ListTile(
+            leading: Icon(exactGranted ? Icons.check_circle : Icons.error_outline,
+                color: exactGranted ? gold : const Color(0xFFE0A46B)),
+            title: const Text('التنبيهات والمنبهات',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: ivory)),
+            subtitle: Text(
+                exactGranted
+                    ? 'مفعّلة — الأذان هيشتغل والتلفون مقفول'
+                    : 'مش مفعّلة — اضغط لتفعيلها',
+                textAlign: TextAlign.right,
+                style: const TextStyle(color: muted)),
+            trailing: exactGranted
+                ? null
+                : TextButton(
+                    onPressed: onFixPermission,
+                    style: TextButton.styleFrom(foregroundColor: gold),
+                    child: const Text('افتح')),
+            onTap: exactGranted ? null : onFixPermission,
+          ),
+          ListTile(
+            leading: const Icon(Icons.play_circle_outline, color: gold),
+            title: const Text('جرّب صوت الأذان',
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+            subtitle: const Text('بيشغل الأذان دلوقتي عشان تسمعه',
+                textAlign: TextAlign.right, style: TextStyle(color: muted)),
+            onTap: onTestAdhan,
+          ),
+          const Divider(color: Color(0x334D6959)),
+          SwitchListTile(
+            value: sound,
+            onChanged: onSound,
+            activeColor: gold,
+            secondary: const Icon(Icons.graphic_eq, color: gold),
+            title: const Text('صوت خفيف مع كل تسبيحة',
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+            subtitle: const Text('نقرة خشب هادية، تقدر تقفلها',
+                textAlign: TextAlign.right, style: TextStyle(color: muted)),
+          ),
+          SwitchListTile(
+            value: haptics,
+            onChanged: onHaptics,
+            activeColor: gold,
+            secondary: const Icon(Icons.vibration, color: gold),
+            title: const Text('اهتزاز عند التسبيح',
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+          ),
+          const ListTile(
+              leading: Icon(Icons.dark_mode_outlined, color: gold),
+              title: Text('المظهر السينمائي الداكن',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: Text('الأخضر الزمردي والذهبي الهادئ',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted))),
+          const ListTile(
+              leading: Icon(Icons.info_outline, color: gold),
+              title: Text('عن سكينة',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: Text(
+                  'رفيق بسيط يعينك على ذكر الله ومواقيت الصلاة. يعمل محليًا دون حساب ولا إنترنت.',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted))),
+          const Padding(
+            padding: EdgeInsets.all(15),
+            child: Text('لا توجد إعلانات أو عناصر تنافس الذكر داخل التجربة.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: gold, fontSize: 12)),
+          ),
+        ]),
+      );
+}
+
+class StarFieldPainter extends CustomPainter {
+  final double phase;
+  StarFieldPainter(this.phase);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0x55D2B477);
+    for (int i = 0; i < 34; i++) {
+      final x = ((i * 73.7) % size.width);
+      final baseY = ((i * 47.3) % size.height);
+      final y = (baseY + phase * (i.isEven ? 9 : -7) + size.height) % size.height;
+      final r = 0.5 + (i % 3) * .35;
+      canvas.drawCircle(Offset(x, y), r, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant StarFieldPainter old) => old.phase != phase;
+}
