@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/widget_label"
-        android:textColor="#AFB9AE"
+        android:textColor="#6E8378"
         android:textSize="10sp" />
 
     <TextView
@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="—"
-        android:textColor="#F1E8D5"
+        android:textColor="#14261C"
         android:textSize="19sp"
         android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text=""
-        android:textColor="#D2B477"
+        android:textColor="#17603E"
         android:textSize="12sp" />
 
     <TextView
@@ -38,6 +38,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="0"
-        android:textColor="#AFB9AE"
+        android:textColor="#6E8378"
         android:textSize="11sp" />
 </LinearLayout>

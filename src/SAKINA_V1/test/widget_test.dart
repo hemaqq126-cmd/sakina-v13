@@ -11,7 +11,7 @@ void main() {
   testWidgets('SAKINA opens its Arabic home screen', (tester) async {
     await tester.pumpWidget(const SakinaApp());
     await tester.pump(const Duration(milliseconds: 60));
-    expect(find.text('سَكِينَة'), findsOneWidget);
+    expect(find.text('ذكر'), findsOneWidget);
     expect(find.text('الصلاة الجاية'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

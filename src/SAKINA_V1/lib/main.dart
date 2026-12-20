@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'adhkar_page.dart';
 import 'ayat_data.dart';
 import 'cities.dart';
 import 'khatma.dart';
@@ -20,12 +21,16 @@ import 'quran.dart';
 import 'share.dart';
 import 'updater.dart';
 
-const ink = Color(0xFF07130F);
-const deep = Color(0xFF0D211A);
-const emerald = Color(0xFF174333);
-const gold = Color(0xFFD2B477);
-const ivory = Color(0xFFF1E8D5);
-const muted = Color(0xFFAFB9AE);
+// «ذكر»: a white page, green as the accent, near-black text. The gold is gone
+// from the app's structure; it survives only inside the mushaf's printed page.
+const ink = Color(0xFF14261C); // text
+const deep = Color(0xFFFFFFFF); // page
+const emerald = Color(0xFF17603E); // accent green
+const gold = Color(0xFF17603E); // structural accent, no longer gold
+const ivory = Color(0xFF14261C); // light-theme text
+const muted = Color(0xFF6E8378); // secondary text
+const hairline = Color(0xFFE1E8E2); // card borders
+const paperAlt = Color(0xFFFAFAF7); // cards sitting on white
 
 void main() => runApp(const SakinaApp());
 
@@ -34,15 +39,24 @@ class SakinaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'SAKINA | سكينة',
+        title: 'ذكر',
         builder: (context, child) => Directionality(
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox.shrink()),
         theme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: ink,
-          colorScheme: const ColorScheme.dark(
-              primary: gold, secondary: emerald, surface: deep),
+          brightness: Brightness.light,
+          scaffoldBackgroundColor: deep,
+          colorScheme: const ColorScheme.light(
+              primary: emerald,
+              onPrimary: Colors.white,
+              secondary: emerald,
+              surface: deep,
+              onSurface: ink),
+          dialogTheme: const DialogThemeData(
+              backgroundColor: deep, surfaceTintColor: Colors.transparent),
+          bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: deep, surfaceTintColor: Colors.transparent),
+          dividerColor: hairline,
           useMaterial3: true,
           fontFamily: 'sans-serif',
         ),
@@ -323,14 +337,14 @@ class _SakinaShellState extends State<SakinaShell>
       final t = line.replaceAll(RegExp(r'^[#*\-\s]+'), '').trim();
       if (t.isNotEmpty) return t;
     }
-    return 'نسخة أحدث من سكينة.';
+    return 'نسخة أحدث من ذكر.';
   }
 
   Future<void> _offerUpdate(UpdateInfo info) async {
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0D211A),
+        backgroundColor: paperAlt,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('فيه تحديث ${info.versionLabel}',
             textAlign: TextAlign.right,
@@ -345,7 +359,7 @@ class _SakinaShellState extends State<SakinaShell>
           FilledButton(
               onPressed: () => Navigator.of(c).pop(true),
               style: FilledButton.styleFrom(
-                  backgroundColor: gold, foregroundColor: const Color(0xFF07130F)),
+                  backgroundColor: gold, foregroundColor: paperAlt),
               child: const Text('حدّث')),
         ],
       ),
@@ -366,7 +380,7 @@ class _SakinaShellState extends State<SakinaShell>
       context: context,
       barrierDismissible: false,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0D211A),
+        backgroundColor: paperAlt,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('بنزّل التحديث',
             textAlign: TextAlign.right,
@@ -381,7 +395,7 @@ class _SakinaShellState extends State<SakinaShell>
                 child: LinearProgressIndicator(
                   value: v <= 0 ? null : v,
                   minHeight: 6,
-                  backgroundColor: Colors.white.withOpacity(.06),
+                  backgroundColor: hairline,
                   valueColor: const AlwaysStoppedAnimation<Color>(gold),
                 ),
               ),
@@ -400,7 +414,7 @@ class _SakinaShellState extends State<SakinaShell>
       closeBar();
       final allowed = await NativeBridge.canInstallPackages();
       if (!allowed) {
-        _snack('محتاج تسمح لسكينة إنها تنصّب تحديثات، هفتحلك الإعدادات.');
+        _snack('محتاج تسمح لذكر إنها تنصّب تحديثات، هفتحلك الإعدادات.');
         await NativeBridge.openInstallSettings();
         return;
       }
@@ -436,7 +450,7 @@ class _SakinaShellState extends State<SakinaShell>
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0D211A),
+        backgroundColor: paperAlt,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('ختمة جديدة',
             textAlign: TextAlign.right,
@@ -453,7 +467,7 @@ class _SakinaShellState extends State<SakinaShell>
               onPressed: () => Navigator.of(c).pop(true),
               style: FilledButton.styleFrom(
                   backgroundColor: gold,
-                  foregroundColor: const Color(0xFF07130F)),
+                  foregroundColor: paperAlt),
               child: const Text('ابدأ')),
         ],
       ),
@@ -700,7 +714,7 @@ class _SakinaShellState extends State<SakinaShell>
       ),
       bottomNavigationBar: NavigationBar(
         height: 70,
-        backgroundColor: const Color(0xFF0B1C15),
+        backgroundColor: paperAlt,
         indicatorColor: gold.withOpacity(.16),
         selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),
@@ -750,11 +764,7 @@ class PageFrame extends StatelessWidget {
   const PageFrame({super.key, required this.title, required this.child});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF11291F), ink, Color(0xFF050B08)])),
+        decoration: const BoxDecoration(color: deep),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
           child: Column(
@@ -913,7 +923,7 @@ class TasbeehRingPainter extends CustomPainter {
   static const _litMid = Color(0xFFD9AE63);
   static const _litEdge = Color(0xFF7A5624);
   static const _darkCore = Color(0xFF2E5040);
-  static const _darkMid = Color(0xFF17352B);
+  static const _darkMid = Color(0xFF2E5040);
   static const _darkEdge = Color(0xFF071612);
 
   @override
@@ -1190,7 +1200,7 @@ class _SettingsPage extends StatelessWidget {
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
           const ListTile(
               leading: Icon(Icons.info_outline, color: gold),
-              title: Text('عن سكينة',
+              title: Text('عن ذكر',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
               subtitle: Text(
                   'رفيق بسيط لذكر الله ومواقيت الصلاة والمصحف. من غير حساب ومن غير إعلانات، وكل حاجة بتشتغل من غير نت — التلاوة والتحديث بس هما اللي بيحتاجوا إنترنت.',

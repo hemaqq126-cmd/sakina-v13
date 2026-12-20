@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'main.dart' show paperAlt;
 import 'package:share_plus/share_plus.dart';
 
 import 'ayat_data.dart';
@@ -10,7 +12,7 @@ const String appDownloadLink =
     'https://hemaqq126-cmd.github.io/sakina-v13/';
 
 /// Short, in his own voice: what it is, that it costs nothing, and the link.
-const String appShareMessage = 'سبحة — تسبيح وأذكار ومصحف كامل، '
+const String appShareMessage = 'ذكر — تسبيح وأذكار ومصحف كامل، '
     'بيشتغل من غير نت ولا إعلانات.\n'
     'نزّلها من هنا:\n'
     '$appDownloadLink';
@@ -20,16 +22,16 @@ const String appShareMessage = 'سبحة — تسبيح وأذكار ومصحف 
 Future<void> shareSakina(BuildContext context) async {
   try {
     await SharePlus.instance.share(
-      ShareParams(text: appShareMessage, subject: 'سبحة — سكينة'),
+      ShareParams(text: appShareMessage, subject: 'ذكر — تسبيح وأذكار ومصحف كامل'),
     );
   } catch (_) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        backgroundColor: Color(0xFF17352B),
+        backgroundColor: const Color(0xFF14261C),
         content: Text('المشاركة مش متاحة على الجهاز ده',
             textAlign: TextAlign.right,
-            style: TextStyle(color: Color(0xFFF3EEDF))),
+            style: TextStyle(color: Colors.white)),
       ),
     );
   }
