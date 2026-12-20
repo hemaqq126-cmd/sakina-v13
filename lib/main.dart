@@ -8,9 +8,11 @@ import 'ayat_data.dart';
 import 'cities.dart';
 import 'daily.dart';
 import 'more_pages.dart';
+import 'mushaf.dart';
 import 'native_bridge.dart';
 import 'prayer_home.dart';
 import 'prayer_times.dart';
+import 'quran.dart';
 
 const ink = Color(0xFF07130F);
 const deep = Color(0xFF0D211A);
@@ -68,6 +70,8 @@ class SakinaShell extends StatefulWidget {
 class _SakinaShellState extends State<SakinaShell>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   int tab = 0, count = 0, total = 0, today = 0, goal = 33, selectedDhikr = 0;
+  QuranText? quran;
+  Ayah? dailyAyah;
   int wirdTarget = 100;
   Map<String, int> days = <String, int>{};
   Map<String, int> adhkarDone = <String, int>{};
@@ -117,17 +121,27 @@ class _SakinaShellState extends State<SakinaShell>
     }
   }
 
-  String get _todayKey {
+  /// The day key every counter is filed under. It must be the same shape
+  /// [Daily.key] produces, or the stats screen looks up a day that is never
+  /// there and shows zeros.
+  String get _todayKey => Daily.key(DateTime.now());
+
+  /// The key older builds wrote. Read only, to carry a count across the fix.
+  String get _legacyTodayKey {
     final d = DateTime.now();
     return 'today_${d.year}_${d.month}_${d.day}';
   }
 
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
+    final mushaf = await QuranText.load();
     final savedDay = p.getString('day_key');
     final savedCity = p.getInt('city_index') ?? 3;
     if (!mounted) return;
     setState(() {
+      quran = mushaf;
+      dailyAyah = mushaf.at(dailyRefs[Daily.ayahIndexFor(DateTime.now(), dailyRefs.length)].$1,
+          dailyRefs[Daily.ayahIndexFor(DateTime.now(), dailyRefs.length)].$2);
       count = p.getInt('count') ?? 0;
       total = p.getInt('total') ?? 0;
       goal = p.getInt('goal') ?? 33;
@@ -139,8 +153,9 @@ class _SakinaShellState extends State<SakinaShell>
       fromGps = p.getBool('use_gps') ?? true;
       place = egyptCities[savedCity.clamp(0, egyptCities.length - 1).toInt()];
       days = decodeDays(p.getString('days_json'));
-      if (savedDay == _todayKey && (days[_todayKey] ?? 0) == 0) {
-        days[_todayKey] = p.getInt(_todayKey) ?? 0;
+      if (savedDay == _legacyTodayKey && (days[_todayKey] ?? 0) == 0) {
+        final carried = p.getInt(_legacyTodayKey) ?? 0;
+        if (carried > 0) days[_todayKey] = carried;
       }
       today = days[_todayKey] ?? 0;
       wirdTarget = p.getInt('wird_target') ?? 100;
@@ -397,10 +412,7 @@ class _SakinaShellState extends State<SakinaShell>
           target: wirdTarget,
           missed: Daily.missedYesterday(days, DateTime.now(), wirdTarget),
         ),
-        ayahCard: AyahCard(
-          ayah: dailyAyat[
-              Daily.ayahIndexFor(DateTime.now(), dailyAyat.length)],
-        ),
+        ayahCard: dailyAyah == null ? null : AyahCard(ayah: dailyAyah!),
       ),
       _TasbeehPage(
         count: count,
@@ -420,6 +432,7 @@ class _SakinaShellState extends State<SakinaShell>
         onCount: _countAdhkar,
         onReset: _resetAdhkar,
       ),
+      MushafPage(quran: quran),
       ProgressPage(days: days, now: DateTime.now()),
       _SettingsPage(
         haptics: haptics,
@@ -469,6 +482,7 @@ class _SakinaShellState extends State<SakinaShell>
           NavigationDestination(
               icon: Icon(Icons.radio_button_checked), label: 'السبحة'),
           NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
+          NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'المصحف'),
           NavigationDestination(icon: Icon(Icons.insights_rounded), label: 'إنجازي'),
           NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'الإعدادات'),
         ],
@@ -655,8 +669,12 @@ class _TasbeehPage extends StatelessWidget {
       );
 }
 
-/// The masbaha itself: a ring of beads that fills with light as he counts, the
-/// current bead breathing, and a closing ring when the goal is reached.
+/// The masbaha itself. Not a ring of dots: each bead is drawn as a lit sphere —
+/// a contact shadow under it, a body gradient with the light coming from the
+/// upper left, a specular highlight, a warm rim on the far edge — threaded on a
+/// real cord that passes behind them. The bead he is on breathes, the beads he
+/// has passed hold their light, and the ones still ahead sit dark bronze with
+/// only a rim, so the ring reads as an object rather than a progress bar.
 class TasbeehRingPainter extends CustomPainter {
   final int count, goal;
   final double phase;
@@ -667,76 +685,160 @@ class TasbeehRingPainter extends CustomPainter {
       required this.phase,
       required this.done});
 
+  static const _litCore = Color(0xFFFFE7B8);
+  static const _litMid = Color(0xFFD9AE63);
+  static const _litEdge = Color(0xFF7A5624);
+  static const _darkCore = Color(0xFF2E5040);
+  static const _darkMid = Color(0xFF17352B);
+  static const _darkEdge = Color(0xFF071612);
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 14;
+    final radius = size.shortestSide / 2 - 16;
     final n = goal > 0 ? math.min(33, goal) : 33;
     final frac = goal > 0 ? (count / goal).clamp(0.0, 1.0) : (count % n) / n;
-    final lit = frac * n;
-    final beadR = math.max(3.0, math.min(9.0, radius * 0.085));
+    final litCount = frac * n;
+    final baseR = math.max(5.0, math.min(13.0, radius * 0.115));
 
-    final glow = Paint()
-      ..shader = RadialGradient(colors: [
-        gold.withOpacity(done ? .22 : .12),
-        emerald.withOpacity(.06),
-        Colors.transparent
-      ]).createShader(Rect.fromCircle(center: center, radius: radius * 1.1));
-    canvas.drawCircle(center, radius * 1.12, glow);
+    // a pool of light behind the whole masbaha
+    canvas.drawCircle(
+        center.translate(0, radius * 0.06),
+        radius * 1.18,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            gold.withOpacity(done ? .16 : .10),
+            emerald.withOpacity(.05),
+            Colors.transparent,
+          ]).createShader(
+              Rect.fromCircle(center: center, radius: radius * 1.2)));
 
+    // the cord: a thin string that runs behind the beads, with its own shadow
+    canvas.drawCircle(
+        center.translate(0, baseR * 0.18),
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.0, baseR * 0.18)
+          ..color = const Color(0xFF000000).withOpacity(.45)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, baseR * 0.12));
     canvas.drawCircle(
         center,
         radius,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = gold.withOpacity(.14));
+          ..strokeWidth = math.max(1.0, baseR * 0.16)
+          ..color = const Color(0xFF6B5426).withOpacity(.75));
+    canvas.drawCircle(
+        center.translate(0, -baseR * 0.03),
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(0.8, baseR * 0.07)
+          ..color = const Color(0xFFFFE2A8).withOpacity(.20));
 
-    if (frac > 0) {
-      canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius),
-          -math.pi / 2,
-          frac * math.pi * 2,
-          false,
+    // back to front, so the near (bottom) beads overlap the far ones
+    final order = List<int>.generate(n, (i) => i)
+      ..sort((a, b) => math
+          .sin((a / n) * math.pi * 2 - math.pi / 2)
+          .compareTo(math.sin((b / n) * math.pi * 2 - math.pi / 2)));
+
+    for (final i in order) {
+      final a = (i / n) * math.pi * 2 - math.pi / 2;
+      final depth = (math.sin(a) + 1) / 2; // 0 at the top of the ring, 1 at the bottom
+      final pos = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
+      final r = baseR * (0.88 + 0.22 * depth);
+      final lit = i < litCount.floor();
+      final current = !done && i == (litCount.floor() % n);
+      _bead(canvas, pos, r, lit: lit, current: current);
+    }
+  }
+
+  void _bead(Canvas canvas, Offset c, double r,
+      {required bool lit, required bool current}) {
+    // contact shadow
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: c.translate(r * 0.20, r * 0.66),
+            width: r * 1.85,
+            height: r * 1.05),
+        Paint()
+          ..color = const Color(0xFF000000).withOpacity(lit ? .45 : .32)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.38));
+
+    if (current) {
+      final breathe = 0.55 + 0.45 * phase;
+      canvas.drawCircle(
+          c,
+          r * (1.9 + 0.55 * phase),
           Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
-            ..strokeCap = StrokeCap.round
-            ..color = gold.withOpacity(.55));
+            ..color = gold.withOpacity(.26 * breathe)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 1.2));
     }
 
-    for (var i = 0; i < n; i++) {
-      final a = (i / n) * math.pi * 2 - math.pi / 2;
-      final pos = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
-      final isCurrent = i == (lit.floor() % n) && !done;
-      if (i < lit.floor()) {
-        canvas.drawCircle(
-            pos,
-            beadR,
-            Paint()
-              ..color = const Color(0xFFE6C489)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-        canvas.drawCircle(
-            pos, beadR * .62, Paint()..color = const Color(0xFFFFE9BE));
-      } else if (isCurrent) {
-        final pulseR = beadR * (1.15 + 0.25 * phase);
-        canvas.drawCircle(
-            pos,
-            pulseR * 2.2,
-            Paint()
-              ..color = gold.withOpacity(.30)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-        canvas.drawCircle(pos, pulseR, Paint()..color = const Color(0xFFFFF6E2));
-      } else {
-        canvas.drawCircle(pos, beadR * .82, Paint()..color = const Color(0xFF1D3A2E));
-        canvas.drawCircle(
-            pos,
-            beadR * .82,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1
-              ..color = gold.withOpacity(.22));
-      }
+    final lightAt = c + Offset(-r * 0.34, -r * 0.40);
+
+    // body
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.36, -0.44),
+            radius: 0.98,
+            colors: lit
+                ? const [_litCore, _litMid, _litEdge]
+                : const [_darkCore, _darkMid, _darkEdge],
+            stops: const [0.0, 0.55, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: r)));
+
+    // terminator: a darker crescent on the far side rounds it off
+    final far = c.translate(r * 0.32, r * 0.38);
+    canvas.drawCircle(
+        far,
+        r * 0.95,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(0.45, 0.45),
+            radius: 0.92,
+            colors: [
+              Colors.black.withOpacity(lit ? .32 : .44),
+              Colors.transparent
+            ],
+          ).createShader(Rect.fromCircle(center: far, radius: r)));
+
+    // rim light along the edge
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(0.8, r * 0.10)
+          ..color = (lit ? const Color(0xFFFFD89A) : gold)
+              .withOpacity(lit ? .55 : .22));
+
+    // specular
+    canvas.drawCircle(
+        lightAt,
+        r * (lit ? 0.30 : 0.20),
+        Paint()
+          ..color = Colors.white.withOpacity(lit ? .95 : .30)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.14));
+    canvas.drawCircle(lightAt, r * (lit ? 0.13 : 0.08),
+        Paint()..color = Colors.white.withOpacity(lit ? 1 : .45));
+
+    if (lit) {
+      // bounce light back into the lower half
+      final bounce = c.translate(r * 0.22, r * 0.30);
+      canvas.drawCircle(
+          bounce,
+          r * 0.55,
+          Paint()
+            ..shader = RadialGradient(colors: [
+              const Color(0xFFFFC978).withOpacity(.22),
+              Colors.transparent
+            ]).createShader(
+                Rect.fromCircle(center: bounce, radius: r * 0.55)));
     }
   }
 
@@ -868,6 +970,13 @@ class _SettingsPage extends StatelessWidget {
               subtitle: Text(
                   'رفيق بسيط يعينك على ذكر الله ومواقيت الصلاة. يعمل محليًا دون حساب ولا إنترنت.',
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
+          ListTile(
+              leading: const Icon(Icons.library_books_outlined, color: gold),
+              title: const Text('المصادر والتراخيص',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('من فين نص القرآن والأذكار وصوت الأذان',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: () => showSourcesSheet(context)),
           const Padding(
             padding: EdgeInsets.all(15),
             child: Text('لا توجد إعلانات أو عناصر تنافس الذكر داخل التجربة.',
@@ -876,6 +985,67 @@ class _SettingsPage extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// The licences and sources, written where he can read them: what each piece
+/// is, where it came from, and what the rights holder actually said about it.
+void showSourcesSheet(BuildContext context) {
+  const items = <List<String>>[
+    [
+      'نص القرآن',
+      'مشروع تنزيل (Tanzil Project)، الطبعة العثمانية، www.tanzil.net. النص منقول حرفيًا كما هو في ملف المشروع، من غير أي تعديل.',
+    ],
+    [
+      'الأذكار',
+      'مستودع Morning and Evening Adhkar DB على GitHub، رخصة MIT. النصوص والأعداد والمصادر من المستودع نفسه.',
+    ],
+    [
+      'صوت الأذان',
+      'تسجيل من أرشيف الإنترنت (archive.org)، صفحة Azaan of World Mosques. الرافع حطّ عليه Public Domain Mark 1.0، وده إعلان من الرافع إن العمل مش محمي بحقوق، مش إهداء CC0 من صاحب الحق.',
+    ],
+    [
+      'الخط',
+      'خط أميري (Amiri)، رخصة الخطوط الحرة OFL 1.1.',
+    ],
+    [
+      'التطبيق',
+      'مجاني، من غير إعلانات، من غير حساب، وبيشتغل من غير إنترنت. المواقيت بتتحسب على الجهاز نفسه.',
+    ],
+  ];
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: deep,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Text('المصادر والتراخيص',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    color: ivory, fontSize: 19, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 14),
+            for (final it in items) ...[
+              Text(it[0],
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: gold, fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 3),
+              Text(it[1],
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: muted, fontSize: 13, height: 1.7)),
+              const SizedBox(height: 14),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class StarFieldPainter extends CustomPainter {
