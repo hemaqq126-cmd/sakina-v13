@@ -57,24 +57,6 @@
     padding: 40px 22px 48px;
   }
 
-  .mark {
-    display: block;
-    width: 46px;
-    height: 46px;
-    margin: 0 0 18px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    position: relative;
-  }
-  .mark::after {
-    content: "";
-    position: absolute;
-    inset: 12px;
-    border-radius: 50%;
-    border: 1px solid var(--gold);
-    opacity: 0.75;
-  }
-
   h1 {
     margin: 0;
     font-size: clamp(52px, 16vw, 76px);
@@ -178,18 +160,18 @@
     border-bottom: 1px solid transparent;
   }
   footer a:hover { border-bottom-color: var(--line); }
+  footer p { margin: 0 0 6px; }
+  .fallback { color: #93A79A; }
 </style>
 </head>
 <body>
   <main>
-    <span class="mark" aria-hidden="true"></span>
-
     <h1>سبحة</h1>
     <p class="tagline">تسبيح وأذكار ومصحف كامل — بيشتغل من غير نت ولا إعلانات.</p>
 
     <div class="rule" aria-hidden="true"><span>◆</span></div>
 
-    <a class="download" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest">نزّل التطبيق</a>
+    <a class="download" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/sakina-arm64-v8a.apk">نزّل التطبيق</a>
     <p class="under-button">أحدث نسخة، على طول</p>
 
     <div class="rule" aria-hidden="true"><span>◆</span></div>
@@ -206,7 +188,10 @@
     </p>
 
     <footer>
-      نص المصحف من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a> (tanzil.net)
+      <p class="fallback">
+        تليفون أقدم أو محتاج نسخة تانية؟ <a href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest" rel="noopener">كل النسخ هنا</a>
+      </p>
+      <p>نص المصحف من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a> (tanzil.net)</p>
     </footer>
   </main>
 </body>
