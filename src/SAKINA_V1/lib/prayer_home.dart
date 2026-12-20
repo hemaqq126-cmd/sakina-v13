@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'main.dart' show ink, gold, ivory, muted;
 import 'prayer_times.dart';
+import 'share.dart';
 
 /// The prayer-first home screen: next prayer and how long is left, the five
 /// times for the day, then the masbaha underneath, all in SAKINA's language.
@@ -135,6 +136,20 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
                         const Icon(Icons.keyboard_arrow_down, size: 16, color: muted),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => shareSakina(context),
+                  borderRadius: BorderRadius.circular(30),
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: gold.withOpacity(.28)),
+                      color: Colors.white.withOpacity(.03),
+                    ),
+                    child: const Icon(Icons.ios_share, size: 15, color: gold),
                   ),
                 ),
               ],

@@ -13,6 +13,8 @@ import 'native_bridge.dart';
 import 'prayer_home.dart';
 import 'prayer_times.dart';
 import 'quran.dart';
+import 'share.dart';
+import 'stats.dart';
 
 const ink = Color(0xFF07130F);
 const deep = Color(0xFF0D211A);
@@ -970,6 +972,21 @@ class _SettingsPage extends StatelessWidget {
               subtitle: Text(
                   'رفيق بسيط يعينك على ذكر الله ومواقيت الصلاة. يعمل محليًا دون حساب ولا إنترنت.',
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
+          ListTile(
+              leading: const Icon(Icons.bar_chart_rounded, color: gold),
+              title: const Text('الداش بورد',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('كام واحد نزّل التطبيق',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const StatsPage()))),
+          ListTile(
+              leading: const Icon(Icons.ios_share, color: gold),
+              title: const Text('شارك التطبيق',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('ابعت اللينك لصاحبك يكسب أجر',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: () => shareSakina(context)),
           ListTile(
               leading: const Icon(Icons.library_books_outlined, color: gold),
               title: const Text('المصادر والتراخيص',

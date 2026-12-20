@@ -1,7 +1,7 @@
 name: sakina
 description: SAKINA - a calm, cinematic Arabic dhikr companion with offline prayer times and adhan.
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.4.1+7
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.7.0
+  share_plus: ^12.0.2
   shared_preferences: ^2.3.2
 
 dev_dependencies:
