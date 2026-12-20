@@ -9,7 +9,7 @@ import 'adhkar_page.dart' show appPalette;
 import 'audio.dart';
 import 'ayat_data.dart';
 import 'bookmarks.dart';
-import 'main.dart' show gold, ivory, muted, ink, paperAlt, hairline, deep;
+import 'main.dart' show gold, ivory, muted, paperAlt;
 import 'mushaf_pages.dart';
 import 'mushaf_sheet.dart';
 import 'pagination.dart';

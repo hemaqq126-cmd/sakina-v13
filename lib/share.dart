@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'main.dart' show paperAlt;
 import 'package:share_plus/share_plus.dart';
 
 import 'ayat_data.dart';
