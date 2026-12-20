@@ -167,8 +167,10 @@ jobs:
           echo "flutter test exit code: $code"
           echo "--- failing tests ---"
           grep -E "❌|^[0-9:]+ \+[0-9]+ -[0-9]+" "$RUNNER_TEMP/test.log" | head -20
-          echo "--- failure detail ---"
-          grep -E "Expected:|Actual:|Which:|TestFailure|EXCEPTION|The following" "$RUNNER_TEMP/test.log" | head -30
+          echo "--- failure detail (each [E] block) ---"
+          grep -A10 "\[E\]" "$RUNNER_TEMP/test.log" | head -70 || true
+          echo "--- tail of the test log ---"
+          tail -40 "$RUNNER_TEMP/test.log"
           exit $code
 
       - name: Build universal release APK
