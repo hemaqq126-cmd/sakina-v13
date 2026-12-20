@@ -174,8 +174,8 @@ jobs:
             # repo where it can be read raw
             git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
             git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            cp "$RUNNER_TEMP/test.log" "$GITHUB_WORKSPACE/test-failure.log"
-            git -C "$GITHUB_WORKSPACE" add test-failure.log
+            cp "$RUNNER_TEMP/test.log" "$GITHUB_WORKSPACE/test-failure.txt"
+            git -C "$GITHUB_WORKSPACE" add -f test-failure.txt
             git -C "$GITHUB_WORKSPACE" commit -m "test failure log [skip ci]" || true
             git -C "$GITHUB_WORKSPACE" push || true
           fi
