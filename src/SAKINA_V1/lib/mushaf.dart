@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'audio.dart';
 import 'ayat_data.dart';
 import 'bookmarks.dart';
-import 'main.dart' show gold, ivory, muted, ink;
+import 'main.dart' show gold, ivory, muted;
 import 'mushaf_pages.dart';
 import 'mushaf_sheet.dart';
 import 'pagination.dart';
