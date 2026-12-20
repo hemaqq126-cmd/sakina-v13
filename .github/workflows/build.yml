@@ -97,8 +97,25 @@ jobs:
             flutter create --platforms=android --org com.sakina --project-name sakina .
           fi
 
-      - name: Apply SAKINA native additions
-        run: python3 "$PROJ/ci/patch_android.py"
+      - name: Keep the zip's own Android sources
+        run: |
+          # ci/native and ci/res are the fallback for a zip that has no android/
+          # project of its own. When the zip ships one, it is newer than ci/:
+          # patch_android.py would copy the older MainActivity over it (losing
+          # the in-app updater) and the older strings_widget.xml over the new
+          # one (which then fails resource linking on widget_clear).
+          if [ -f "$PROJ/android/app/src/main/kotlin/com/sakina/sakina/MainActivity.kt" ]; then
+            echo "the zip ships its own Android sources; leaving them alone"
+          else
+            python3 "$PROJ/ci/patch_android.py"
+          fi
+          if [ ! -f "$PROJ/android/app/src/main/assets/adhan.ogg" ] && [ -f "$PROJ/ci/assets/adhan.ogg" ]; then
+            mkdir -p "$PROJ/android/app/src/main/assets"
+            cp "$PROJ/ci/assets/adhan.ogg" "$PROJ/android/app/src/main/assets/adhan.ogg"
+            cp "$PROJ/ci/assets/tap.wav" "$PROJ/android/app/src/main/assets/tap.wav"
+            echo "restored the audio assets from ci/assets"
+          fi
+          ls -l "$PROJ/android/app/src/main/assets" || true
 
       - name: Set app display name
         run: |
