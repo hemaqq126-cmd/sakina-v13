@@ -23,6 +23,8 @@ jobs:
           unzip -q source.zip -d src
           PROJ="$(dirname "$(find src -maxdepth 3 -name pubspec.yaml | head -1)")"
           test -f "$PROJ/pubspec.yaml" || { echo "no pubspec.yaml in the zip"; exit 1; }
+          # a project-local Gradle cache from someone else's machine
+          rm -rf "$PROJ/android/.gradle"
           echo "PROJ=$PROJ" >> "$GITHUB_ENV"
           echo "project root: $PROJ"
           find "$PROJ" -maxdepth 1 | sort
