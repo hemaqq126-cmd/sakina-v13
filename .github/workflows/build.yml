@@ -144,7 +144,18 @@ jobs:
 
       - name: Analyze
         working-directory: ${{ env.PROJ }}
-        run: flutter analyze --no-fatal-infos
+        run: |
+          # Same command and same gate, but print the lines that actually fail
+          # the build at the end of the step, where the log viewer shows them.
+          set +e
+          flutter analyze --no-fatal-infos > "$RUNNER_TEMP/analyze.log" 2>&1
+          code=$?
+          echo "flutter analyze exit code: $code"
+          echo "--- warnings and errors ---"
+          grep -E "warning •|error •" "$RUNNER_TEMP/analyze.log" || echo "(none)"
+          echo "--- tail ---"
+          tail -4 "$RUNNER_TEMP/analyze.log"
+          exit $code
 
       - name: Run tests
         working-directory: ${{ env.PROJ }}
