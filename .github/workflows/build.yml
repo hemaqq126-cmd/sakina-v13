@@ -21,18 +21,19 @@ jobs:
           rm -rf src
           mkdir -p src
           unzip -q source.zip -d src
-          test -f src/pubspec.yaml
-          echo "--- source tree ---"
-          find src -maxdepth 2 -not -path '*/.git/*' | sort
-          echo "--- version ---"
-          sed -n 's/^version: *//p' src/pubspec.yaml
+          PROJ="$(dirname "$(find src -maxdepth 3 -name pubspec.yaml | head -1)")"
+          test -f "$PROJ/pubspec.yaml" || { echo "no pubspec.yaml in the zip"; exit 1; }
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+          echo "project root: $PROJ"
+          find "$PROJ" -maxdepth 1 | sort
+          sed -n 's/^version: *//p' "$PROJ/pubspec.yaml"
 
       - name: Publish the source tree into the repo
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rsync -a --exclude '.github/' src/ ./
+          rsync -a --exclude '.github/' --exclude 'local.properties' "$PROJ/" ./
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -m "SAKINA source tree [skip ci]"
@@ -49,52 +50,84 @@ jobs:
           flutter --version
           java -version 2>&1 | head -3
 
-      - name: Generate Android platform project
-        working-directory: src
+      - name: Point Gradle at this runner's SDKs
         run: |
-          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+          FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "flutter sdk: $FLUTTER_SDK"
+          echo "android sdk: $SDK"
+          mkdir -p "$PROJ/android"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$FLUTTER_SDK" "$SDK" > "$PROJ/android/local.properties"
+          cat "$PROJ/android/local.properties"
+
+      - name: Generate the Android project if the zip has none
+        run: |
+          if [ ! -f "$PROJ/android/app/build.gradle" ] && [ ! -f "$PROJ/android/app/build.gradle.kts" ]; then
+            cd "$PROJ"
             flutter create --platforms=android --org com.sakina --project-name sakina .
           fi
 
       - name: Apply SAKINA native additions
-        working-directory: src
-        run: python3 ci/patch_android.py
+        run: python3 "$PROJ/ci/patch_android.py"
 
       - name: Set app display name
-        working-directory: src
         run: |
-          sed -i 's/android:label="sakina"/android:label="SAKINA"/' android/app/src/main/AndroidManifest.xml || true
-          grep -n 'android:label' android/app/src/main/AndroidManifest.xml || true
+          sed -i 's/android:label="sakina"/android:label="SAKINA"/' "$PROJ/android/app/src/main/AndroidManifest.xml" || true
+          grep -n 'android:label' "$PROJ/android/app/src/main/AndroidManifest.xml" || true
+
+      - name: Configure release signing
+        env:
+          STORE_PASSWORD: SakinaReleaseKey2026
+        run: |
+          KEYSTORE="$GITHUB_WORKSPACE/signing/sakina-release.jks"
+          test -f "$KEYSTORE" || { echo "missing keystore at $KEYSTORE"; exit 1; }
+          {
+            echo "storeFile=$KEYSTORE"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=sakina"
+            echo "keyPassword=$STORE_PASSWORD"
+          } > "$PROJ/android/key.properties"
+          python3 "$GITHUB_WORKSPACE/signing/patch_signing.py" "$PROJ/android/app/build.gradle.kts"
+          echo "--- patched module build file ---"
+          sed -n '1,40p' "$PROJ/android/app/build.gradle.kts"
 
       - name: Resolve packages
-        working-directory: src
+        working-directory: ${{ env.PROJ }}
         run: flutter pub get
 
       - name: Analyze
-        working-directory: src
+        working-directory: ${{ env.PROJ }}
         run: flutter analyze --no-fatal-infos
 
       - name: Run tests
-        working-directory: src
+        working-directory: ${{ env.PROJ }}
         run: flutter test
 
       - name: Build universal release APK
-        working-directory: src
+        working-directory: ${{ env.PROJ }}
         run: flutter build apk --release
 
       - name: Build per-ABI release APKs
-        working-directory: src
+        working-directory: ${{ env.PROJ }}
         run: flutter build apk --release --split-per-abi
+
+      - name: Check the signed APK
+        run: |
+          APK="$PROJ/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
+          echo "build-tools: $BT"
+          "$BT/aapt2" dump badging "$APK" | head -2
+          "$BT/apksigner" verify --print-certs "$APK" | head -6
 
       - name: Collect APKs
         run: |
           mkdir -p out
-          VER=$(sed -n 's/^version: *//p' src/pubspec.yaml | tr -d '\r' | cut -d+ -f1)
+          VER="$(sed -n 's/^version: *//p' "$PROJ/pubspec.yaml" | tr -d '\r' | cut -d+ -f1)"
           echo "VER=$VER" >> "$GITHUB_ENV"
           echo "version $VER"
-          cp src/build/app/outputs/flutter-apk/app-release.apk "out/sakina-$VER-universal.apk"
-          cp src/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "out/sakina-$VER-arm64-v8a.apk"
-          cp src/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "out/sakina-$VER-armeabi-v7a.apk"
+          cp "$PROJ/build/app/outputs/flutter-apk/app-release.apk" "out/sakina-$VER-universal.apk"
+          cp "$PROJ/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" "out/sakina-$VER-arm64-v8a.apk"
+          cp "$PROJ/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk" "out/sakina-$VER-armeabi-v7a.apk"
           ls -l out
 
       - name: Upload APK artifact
