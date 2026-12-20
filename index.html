@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سبحة — تسبيح وأذكار ومصحف كامل</title>
+<meta name="description" content="سبحة: تطبيق تسبيح وأذكار ومواقيت صلاة ومصحف كامل، بيشتغل من غير نت ولا إعلانات.">
+<meta name="theme-color" content="#0B1D16">
+<style>
+  @font-face {
+    font-family: "Amiri";
+    src: url("assets/fonts/Amiri-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Amiri";
+    src: url("assets/fonts/Amiri-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-display: swap;
+  }
+
+  :root {
+    --green: #0B1D16;
+    --green-soft: #10291F;
+    --gold: #D2B477;
+    --gold-soft: #E8D6A8;
+    --cream: #F1E8D5;
+    --muted: #AFC0B4;
+    --line: rgba(210, 180, 119, 0.28);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--green);
+  }
+
+  body {
+    min-height: 100vh;
+    color: var(--cream);
+    font-family: "Amiri", "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.75;
+    text-align: right;
+    background-image:
+      radial-gradient(120% 70% at 50% 0%, rgba(210, 180, 119, 0.10), transparent 60%),
+      radial-gradient(90% 60% at 50% 100%, rgba(16, 41, 31, 0.9), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 40px 22px 48px;
+  }
+
+  .mark {
+    display: block;
+    width: 46px;
+    height: 46px;
+    margin: 0 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    position: relative;
+  }
+  .mark::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    opacity: 0.75;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(52px, 16vw, 76px);
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--gold-soft);
+    letter-spacing: 0.01em;
+  }
+
+  .tagline {
+    margin: 10px 0 0;
+    font-size: clamp(16px, 4.4vw, 19px);
+    color: var(--muted);
+  }
+
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 30px 0;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+  .rule::before, .rule::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .rule span { font-size: 11px; }
+
+  .download {
+    display: block;
+    width: 100%;
+    padding: 18px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #10231A;
+    font-family: inherit;
+    font-size: clamp(19px, 5.4vw, 22px);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+  .download:active { transform: translateY(1px); }
+  .download:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+
+  .under-button {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  ul.features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  ul.features li {
+    position: relative;
+    padding-right: 20px;
+    margin: 0 0 10px;
+    font-size: clamp(16px, 4.2vw, 18px);
+  }
+  ul.features li::before {
+    content: "◆";
+    position: absolute;
+    right: 0;
+    top: 0;
+    font-size: 9px;
+    line-height: 2.6;
+    color: var(--gold);
+    opacity: 0.85;
+  }
+
+  .install {
+    margin: 26px 0 0;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(16, 41, 31, 0.55);
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+
+  footer {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: #7E8F84;
+    text-align: center;
+  }
+  footer a {
+    color: var(--gold);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  footer a:hover { border-bottom-color: var(--line); }
+</style>
+</head>
+<body>
+  <main>
+    <span class="mark" aria-hidden="true"></span>
+
+    <h1>سبحة</h1>
+    <p class="tagline">تسبيح وأذكار ومصحف كامل — بيشتغل من غير نت ولا إعلانات.</p>
+
+    <div class="rule" aria-hidden="true"><span>◆</span></div>
+
+    <a class="download" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest">نزّل التطبيق</a>
+    <p class="under-button">أحدث نسخة، على طول</p>
+
+    <div class="rule" aria-hidden="true"><span>◆</span></div>
+
+    <ul class="features">
+      <li>السبحة المجسمة، بعداد بيحفظ اللي عملته</li>
+      <li>مواقيت الصلاة والأذان</li>
+      <li>الأذكار وورد اليوم</li>
+      <li>المصحف كامل</li>
+    </ul>
+
+    <p class="install">
+      التطبيق مش على جوجل بلاي، فالتليفون هيقولك «تثبيت من مصدر غير معروف» — اسمح بيها وخلاص.
+    </p>
+
+    <footer>
+      نص المصحف من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a> (tanzil.net)
+    </footer>
+  </main>
+</body>
+</html>
