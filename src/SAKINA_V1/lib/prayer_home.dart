@@ -94,8 +94,8 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
     final done = _now.difference(previous.time).inSeconds;
     final progress = span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
 
-    return Container(
-      decoration: const BoxDecoration(color: deep),
+    return Material(
+      color: deep,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),

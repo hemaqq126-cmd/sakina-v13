@@ -868,8 +868,8 @@ class PageFrame extends StatelessWidget {
   final Widget child;
   const PageFrame({super.key, required this.title, required this.child});
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(color: deep),
+  Widget build(BuildContext context) => Material(
+        color: deep,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
           child: Column(
