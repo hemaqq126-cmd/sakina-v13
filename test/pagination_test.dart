@@ -145,9 +145,70 @@ void main() {
     expect(index.search(quran, '  '), isEmpty);
   });
 
+  group('juz', juzTests);
+
   test('normalisation strips marks and folds the letter forms', () {
     expect(normalizeArabic('ٱلرَّحْمَٰنِ'), normalizeArabic('الرحمن'));
     expect(normalizeArabic('مُوسَىٰ'), normalizeArabic('موسي'));
     expect(normalizeArabic('صَلَوٰة'), normalizeArabic('صلوه'));
+  });
+}
+
+/// The juz' in the reader header comes from Tanzil's juz table, never from a
+/// hand-written list, so these tests walk it against the pages.
+void juzTests() {
+  final quran = QuranText.parse(
+    File('assets/quran/quran_uthmani.txt').readAsStringSync(),
+    File('assets/quran/quran-data.xml').readAsStringSync(),
+  );
+
+  test('there are 30 juz, starting where a mushaf starts', () {
+    expect(mushafJuzStarts.length, 30);
+    expect(mushafJuzStarts.first.sura, 1);
+    expect(mushafJuzStarts.first.aya, 1);
+    expect(mushafJuzStarts.last.sura, 78);
+    expect(mushafJuzStarts.last.aya, 1);
+  });
+
+  test('every ayah lands in a juz, and the juz never goes backwards', () {
+    var last = 0;
+    for (var s = 1; s <= 114; s++) {
+      for (var a = 1; a <= quran.surah(s).ayahs; a++) {
+        final j = juzOfAyah(s, a);
+        expect(j, inInclusiveRange(1, 30), reason: '$s:$a');
+        expect(j, greaterThanOrEqualTo(last), reason: '$s:$a went backwards');
+        last = j;
+      }
+    }
+    expect(last, 30);
+  });
+
+  test('page 9 is juz 1, and the boundaries are the printed ones', () {
+    expect(juzOfPage(9), 1);
+    expect(juzOfPage(1), 1);
+    expect(juzOfAyah(2, 142), 2);
+    expect(juzOfPage(22), 2);
+    expect(juzOfPage(21), 1);
+    expect(juzOfPage(604), 30);
+  });
+
+  test('the juz on a page is the juz of its first ayah', () {
+    for (var p = 1; p <= mushafPageCount; p++) {
+      final first = ayatOfPage(p, quran).first;
+      expect(juzOfPage(p), juzOfAyah(first.surah, first.ayah),
+          reason: 'page $p');
+    }
+  });
+
+  test('the juz changes exactly 29 times across the 604 pages', () {
+    var changes = 0;
+    var last = juzOfPage(1);
+    for (var p = 2; p <= mushafPageCount; p++) {
+      final j = juzOfPage(p);
+      expect(j, greaterThanOrEqualTo(last));
+      if (j != last) changes++;
+      last = j;
+    }
+    expect(changes, 29);
   });
 }

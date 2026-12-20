@@ -47,8 +47,10 @@ class MushafPage extends StatefulWidget {
 class _MushafPageState extends State<MushafPage> {
   bool _ready = false;
   bool _pageMode = true;
-  bool _night = false;
+  MushafTheme _theme = MushafTheme.green;
   int _page = 1;
+  String? _selected;
+  double _textScale = 1.0;
   int? _surah;
   bool _inReading = false;
 
@@ -68,7 +70,9 @@ class _MushafPageState extends State<MushafPage> {
 
   static const String _kMode = 'mushaf_mode';
   static const String _kPage = 'mushaf_page';
-  static const String _kNight = 'mushaf_night';
+  static const String _kPalette = 'mushaf_palette';
+  static const String _kNightLegacy = 'mushaf_night';
+  static const String _kScale = 'mushaf_text_scale';
 
   @override
   void initState() {
@@ -108,13 +112,17 @@ class _MushafPageState extends State<MushafPage> {
     final p = await SharedPreferences.getInstance();
     final mode = p.getString(_kMode);
     final page = p.getInt(_kPage) ?? 1;
-    final night = p.getBool(_kNight) ?? false;
+    final paletteName = p.getString(_kPalette);
+    final legacyNight = p.getBool(_kNightLegacy) ?? false;
     final surah = p.getInt('mushaf_surah');
     if (!mounted) return;
     setState(() {
       _pageMode = mode != 'scroll';
       _page = (page < 1 || page > mushafPageCount) ? 1 : page;
-      _night = night;
+      _theme = paletteName == null
+          ? (legacyNight ? MushafTheme.navy : MushafTheme.green)
+          : MushafPalette.themeOf(paletteName);
+      _textScale = (p.getDouble(_kScale) ?? 1.0).clamp(0.85, 1.5);
       _surah = (surah == null || surah < 1 || surah > 114) ? null : surah;
       _restoreOffset = p.getDouble('mushaf_offset_${_surah ?? 1}') ?? 0;
       _pages = PageController(initialPage: _indexOfPage(_page));
@@ -141,9 +149,20 @@ class _MushafPageState extends State<MushafPage> {
     _prefs((p) => p.setString(_kMode, pageMode ? 'page' : 'scroll'));
   }
 
-  void _toggleNight() {
-    setState(() => _night = !_night);
-    _prefs((p) => p.setBool(_kNight, _night));
+  /// Green, then the printed cream page, then the navy night page, and round
+  /// again. The whole mushaf takes the palette: header, frame, medallions,
+  /// banner, the ayah highlight and the player bar.
+  void _cyclePalette() {
+    final next = switch (_theme) {
+      MushafTheme.green => MushafTheme.cream,
+      MushafTheme.cream => MushafTheme.navy,
+      MushafTheme.navy => MushafTheme.green,
+    };
+    setState(() => _theme = next);
+    _prefs((p) {
+      p.setString(_kPalette, MushafPalette.nameOf(next));
+      p.setBool(_kNightLegacy, next == MushafTheme.navy);
+    });
   }
 
   /// The PageView runs reversed so that a swipe to the right turns forward,
@@ -232,28 +251,29 @@ class _MushafPageState extends State<MushafPage> {
   @override
   Widget build(BuildContext context) {
     final q = widget.quran;
+    final pal = MushafPalette.of(_theme);
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF11291F), ink, Color(0xFF050B08)]),
+            colors: <Color>[pal.paperTop, pal.paperBottom]),
       ),
       child: SafeArea(
         child: q == null || !_ready
             ? const Center(child: CircularProgressIndicator(color: gold))
             : Column(
                 children: <Widget>[
-                  _header(q),
-                  _modeSwitch(),
-                  Expanded(child: _body(q)),
+                  _header(q, pal),
+                  _modeSwitch(pal),
+                  Expanded(child: _body(q, pal)),
                 ],
               ),
       ),
     );
   }
 
-  Widget _header(QuranText q) {
+  Widget _header(QuranText q, MushafPalette pal) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
       child: Row(
@@ -266,19 +286,20 @@ class _MushafPageState extends State<MushafPage> {
                 }
                 setState(() => _inReading = false);
               },
-              icon: const Icon(Icons.arrow_forward_rounded, color: gold, size: 20),
+              icon: Icon(Icons.arrow_forward_rounded, color: pal.gold, size: 20),
               tooltip: 'رجوع',
             ),
           Expanded(
             child: Text(
               _pageMode && _inReading
-                  ? 'صفحة ${arDigits(_page)}'
+                  ? 'الجزء ${arDigits(juzOfPage(_page))}'
                   : (_inReading && _surah != null
-                      ? 'سورة ${q.surah(_surah!).name}'
+                      // the same rule as the page mode: the juz' he is in
+                      ? 'الجزء ${arDigits(juzOfPage(pageOfAyah(_surah!, 1)))}'
                       : 'المصحف'),
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                  color: ivory, fontSize: 20, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  color: pal.ink, fontSize: 20, fontWeight: FontWeight.w600),
             ),
           ),
           IconButton(
@@ -286,24 +307,28 @@ class _MushafPageState extends State<MushafPage> {
             onPressed: () async {
               final hit = await Navigator.of(context).push<(int, int)>(
                 MaterialPageRoute<(int, int)>(
-                  builder: (_) => MushafSearchPage(quran: q, night: _night),
+                  builder: (_) => MushafSearchPage(quran: q, palette: pal),
                 ),
               );
               if (hit != null) _openAt(hit.$1, hit.$2);
             },
-            icon: const Icon(Icons.search_rounded, color: gold, size: 20),
+            icon: Icon(Icons.search_rounded, color: pal.gold, size: 20),
           ),
           IconButton(
             tooltip: 'العلامات',
             onPressed: () => _bookmarksSheet(q),
-            icon: const Icon(Icons.bookmark_border_rounded, color: gold, size: 20),
+            icon: Icon(Icons.bookmark_border_rounded, color: pal.gold, size: 20),
           ),
           IconButton(
-            tooltip: _night ? 'وضع النهار' : 'وضع الليل',
-            onPressed: _toggleNight,
+            tooltip: 'ألوان الصفحة',
+            onPressed: _cyclePalette,
             icon: Icon(
-              _night ? Icons.light_mode_rounded : Icons.dark_mode_outlined,
-              color: gold,
+              switch (_theme) {
+                MushafTheme.green => Icons.dark_mode_outlined,
+                MushafTheme.cream => Icons.palette_outlined,
+                MushafTheme.navy => Icons.light_mode_rounded,
+              },
+              color: pal.gold,
               size: 20,
             ),
           ),
@@ -312,31 +337,56 @@ class _MushafPageState extends State<MushafPage> {
     );
   }
 
-  Widget _modeSwitch() {
+  Widget _modeSwitch(MushafPalette pal) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          _modePill('ورقي', _pageMode, () => _setMode(true)),
+          _sizeButton(Icons.remove, 'تصغير الخط', pal, () {
+            _setScale(_textScale - 0.08);
+          }),
+          const SizedBox(width: 4),
+          _sizeButton(Icons.add, 'تكبير الخط', pal, () {
+            _setScale(_textScale + 0.08);
+          }),
+          const Spacer(),
+          _modePill('ورقي', _pageMode, pal, () => _setMode(true)),
           const SizedBox(width: 8),
-          _modePill('متصل', !_pageMode, () => _setMode(false)),
+          _modePill('متصل', !_pageMode, pal, () => _setMode(false)),
+          const Spacer(),
+          const SizedBox(width: 76),
         ],
       ),
     );
   }
 
-  Widget _modePill(String label, bool on, VoidCallback onTap) {
+  Widget _sizeButton(
+      IconData icon, String tooltip, MushafPalette pal, VoidCallback onTap) {
+    return IconButton(
+      onPressed: onTap,
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 17, color: pal.gold),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(34, 34),
+        side: BorderSide(color: pal.gold.withOpacity(.35)),
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+
+  Widget _modePill(
+      String label, bool on, MushafPalette pal, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
         decoration: BoxDecoration(
-          color: on ? gold.withOpacity(.16) : Colors.transparent,
+          color: on ? pal.gold.withOpacity(.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-              color: on ? gold.withOpacity(.7) : gold.withOpacity(.22)),
+              color: on ? pal.gold.withOpacity(.75) : pal.gold.withOpacity(.3)),
         ),
         child: Text(
           label,
@@ -344,32 +394,32 @@ class _MushafPageState extends State<MushafPage> {
             fontFamily: 'Amiri',
             fontSize: 15,
             height: 1.2,
-            color: on ? gold : muted,
+            color: on ? pal.gold : pal.ink.withOpacity(.55),
           ),
         ),
       ),
     );
   }
 
-  Widget _body(QuranText q) {
+  Widget _body(QuranText q, MushafPalette pal) {
     final Widget content;
     if (!_inReading) {
       content = _index(q);
     } else if (_pageMode) {
-      content = _pageView(q);
+      content = _pageView(q, pal);
     } else {
       content = _reader(q, _surah ?? 1);
     }
     return Column(
       children: <Widget>[
         Expanded(child: content),
-        _playerBar(),
+        _playerBar(pal),
       ],
     );
   }
 
   // --------------------------------------------------------------- listening
-  Widget _playerBar() {
+  Widget _playerBar(MushafPalette pal) {
     return AnimatedBuilder(
       animation: _player,
       builder: (context, _) {
@@ -381,9 +431,9 @@ class _MushafPageState extends State<MushafPage> {
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F231C),
+            color: pal.paperBottom,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: gold.withOpacity(.28)),
+            border: Border.all(color: pal.gold.withOpacity(.35)),
           ),
           child: Row(
             children: <Widget>[
@@ -405,7 +455,7 @@ class _MushafPageState extends State<MushafPage> {
                       : (_player.playing
                           ? Icons.pause_circle_filled_rounded
                           : Icons.play_circle_fill_rounded),
-                  color: gold,
+                  color: pal.gold,
                   size: 30,
                 ),
               ),
@@ -415,9 +465,9 @@ class _MushafPageState extends State<MushafPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(label,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontFamily: 'Amiri',
-                            color: ivory,
+                            color: pal.ink,
                             fontSize: 14,
                             height: 1.4)),
                     Text(
@@ -430,7 +480,7 @@ class _MushafPageState extends State<MushafPage> {
                       style: TextStyle(
                           color: _player.error != null
                               ? const Color(0xFFE0A37A)
-                              : muted,
+                              : pal.ink.withOpacity(.6),
                           fontSize: 11),
                     ),
                   ],
@@ -448,13 +498,35 @@ class _MushafPageState extends State<MushafPage> {
                 ),
               IconButton(
                 onPressed: () => _player.stop(),
-                icon: const Icon(Icons.close_rounded, color: muted, size: 18),
+                icon: Icon(Icons.close_rounded,
+                    color: pal.ink.withOpacity(.55), size: 18),
               ),
             ],
           ),
         );
       },
     );
+  }
+
+  /// One tap: select the ayah and start it. Tapping the one already playing
+  /// pauses it; tapping another switches to it.
+  Future<void> _onAyahTap(Ayah a) async {
+    final ref = '${a.surah}:${a.ayah}';
+    if (_selected == ref && _player.playing) {
+      await _player.pause();
+      if (mounted) setState(() {});
+      return;
+    }
+    setState(() => _selected = ref);
+    await _player.play(a.surah, a.ayah);
+    if (!mounted) return;
+    final err = _player.error;
+    if (err != null) _toast('$err — نزّل السورة واسمعها من الموبايل');
+  }
+
+  void _setScale(double v) {
+    setState(() => _textScale = v.clamp(0.85, 1.5));
+    _prefs((p) => p.setDouble(_kScale, _textScale));
   }
 
   Future<void> _listen(Ayah a) async {
@@ -641,7 +713,7 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   // ------------------------------------------------------------------- page
-  Widget _pageView(QuranText q) {
+  Widget _pageView(QuranText q, MushafPalette pal) {
     final c = _pages;
     if (c == null) return const SizedBox.shrink();
     return PageView.builder(
@@ -652,7 +724,10 @@ class _MushafPageState extends State<MushafPage> {
       itemBuilder: (context, i) => MushafSheet(
         quran: q,
         page: _pageOfIndex(i),
-        night: _night,
+        palette: pal,
+        selected: _selected,
+        scale: _textScale,
+        onAyahTap: _onAyahTap,
         onAyahLongPress: _ayahMenu,
       ),
     );
@@ -987,9 +1062,9 @@ class _MushafPageState extends State<MushafPage> {
 /// Offline search over all 6236 ayat. Returns (sura, aya) to the caller.
 class MushafSearchPage extends StatefulWidget {
   final QuranText quran;
-  final bool night;
+  final MushafPalette palette;
   const MushafSearchPage(
-      {super.key, required this.quran, required this.night});
+      {super.key, required this.quran, required this.palette});
 
   @override
   State<MushafSearchPage> createState() => _MushafSearchPageState();
@@ -1016,12 +1091,13 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final pal = widget.palette;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF11291F), ink, Color(0xFF050B08)]),
+            colors: <Color>[pal.paperTop, pal.paperBottom]),
       ),
       child: SafeArea(
         child: Column(
@@ -1032,8 +1108,8 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                 children: <Widget>[
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_forward_rounded,
-                        color: gold, size: 20),
+                    icon: Icon(Icons.arrow_forward_rounded,
+                        color: pal.gold, size: 20),
                   ),
                   Expanded(
                     child: TextField(
@@ -1042,12 +1118,14 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                       onChanged: _run,
                       textAlign: TextAlign.right,
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                          color: ivory, fontFamily: 'Amiri', fontSize: 18),
+                      style: TextStyle(
+                          color: pal.ink, fontFamily: 'Amiri', fontSize: 18),
                       decoration: InputDecoration(
                         hintText: 'ابحث في القرآن',
-                        hintStyle: const TextStyle(
-                            color: muted, fontFamily: 'Amiri', fontSize: 16),
+                        hintStyle: TextStyle(
+                            color: pal.ink.withOpacity(.55),
+                            fontFamily: 'Amiri',
+                            fontSize: 16),
                         filled: true,
                         fillColor: Colors.white.withOpacity(.04),
                         contentPadding: const EdgeInsets.symmetric(
@@ -1118,16 +1196,16 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.right,
                               textDirection: TextDirection.rtl,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontFamily: 'AmiriQuran',
-                                  color: ivory,
+                                  color: pal.ink,
                                   fontSize: 17,
                                   height: 1.9)),
                           subtitle: Text(
                               '${h.ayah.reference} · صفحة ${arDigits(h.page)}',
                               textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                  color: gold, fontSize: 11)),
+                              style: TextStyle(
+                                  color: pal.gold, fontSize: 11)),
                         );
                       },
                     ),

@@ -26,7 +26,8 @@ void main() {
               child: MushafSheet(
                 quran: quran,
                 page: page,
-                night: false,
+                palette: MushafPalette.green,
+                onAyahTap: (_) {},
                 onAyahLongPress: (_) {},
               ),
             ),

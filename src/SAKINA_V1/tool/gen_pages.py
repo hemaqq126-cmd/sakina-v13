@@ -18,6 +18,13 @@ out = ['// GENERATED FILE - do not edit by hand.',
        'const List<PageStart> mushafPageStarts = <PageStart>[']
 for i in range(0, 604, 6):
     out.append('  ' + ', '.join('PageStart(%d, %d)' % r for r in rows[i:i + 6]) + ',')
+juz = re.findall(r'<juz index="(\d+)" sura="(\d+)" aya="(\d+)"\s*/>', xml)
+assert len(juz) == 30, len(juz)
+out += ['];', '',
+        '/// The first ayah of each of the 30 juz, from the same Tanzil file.',
+        'const List<PageStart> mushafJuzStarts = <PageStart>[']
+for i in range(0, 30, 6):
+    out.append('  ' + ', '.join('PageStart(%s, %s)' % (r[1], r[2]) for r in juz[i:i + 6]) + ',')
 out += ['];', '', "const String _arDigits = '٠١٢٣٤٥٦٧٨٩';", '',
         '/// Arabic-Indic digits, the way a mushaf prints its numbers.',
         'String arDigits(Object n) {', '  final s = n.toString();',

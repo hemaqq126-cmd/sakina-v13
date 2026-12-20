@@ -34,6 +34,28 @@ int pageOfAyah(int sura, int aya) {
   return lo + 1;
 }
 
+/// Which juz' (1..30) an ayah falls in, from Tanzil's own juz table.
+int juzOfAyah(int sura, int aya) {
+  var lo = 0;
+  var hi = mushafJuzStarts.length - 1;
+  while (lo < hi) {
+    final mid = (lo + hi + 1) >> 1;
+    final j = mushafJuzStarts[mid];
+    if (j.sura < sura || (j.sura == sura && j.aya <= aya)) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return lo + 1;
+}
+
+/// The juz' a page opens in (the juz' of the page's first ayah).
+int juzOfPage(int page) {
+  final p = mushafPageStarts[(page.clamp(1, mushafPageCount)) - 1];
+  return juzOfAyah(p.sura, p.aya);
+}
+
 /// The first and last ayah printed on a page.
 PageRange pageRangeOf(int page, QuranText quran) {
   if (page < 1 || page > mushafPageCount) {

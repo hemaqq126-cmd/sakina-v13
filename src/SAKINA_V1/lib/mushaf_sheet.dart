@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/material.dart';
 
 import 'ayat_data.dart';
@@ -17,9 +18,11 @@ import 'quran.dart';
 ///   gold D2B477 on paper 132C22 -> 7.1:1
 /// All three clear AAA (7:1) for body text, so a page of Uthmani stays
 /// comfortable for a long sitting.
+enum MushafTheme { green, cream, navy }
+
 class MushafPalette {
   final Color paperTop, paperBottom, ink, gold, frame, banner, bannerInk,
-      medallion;
+      medallion, highlight;
 
   const MushafPalette({
     required this.paperTop,
@@ -30,28 +33,64 @@ class MushafPalette {
     required this.banner,
     required this.bannerInk,
     required this.medallion,
+    required this.highlight,
   });
+
+  static MushafPalette of(MushafTheme t) => switch (t) {
+        MushafTheme.green => green,
+        MushafTheme.cream => cream,
+        MushafTheme.navy => night,
+      };
+
+  static MushafTheme themeOf(String? name) => switch (name) {
+        'cream' => MushafTheme.cream,
+        'navy' => MushafTheme.navy,
+        _ => MushafTheme.green,
+      };
+
+  static String nameOf(MushafTheme t) => switch (t) {
+        MushafTheme.green => 'green',
+        MushafTheme.cream => 'cream',
+        MushafTheme.navy => 'navy',
+      };
 
   static const MushafPalette green = MushafPalette(
     paperTop: Color(0xFF143026),
     paperBottom: Color(0xFF0C1F18),
-    ink: Color(0xFFE8D3A0),
+    ink: Color(0xFFF2E4C2),
     gold: Color(0xFFD2B477),
     frame: Color(0xFFC9A96A),
     banner: Color(0xFF1B3A2E),
     bannerInk: Color(0xFFEBCE8E),
     medallion: Color(0xFF174333),
+    highlight: Color(0x33D2B477),
   );
 
   static const MushafPalette night = MushafPalette(
-    paperTop: Color(0xFF0A1512),
-    paperBottom: Color(0xFF050B08),
-    ink: Color(0xFFDCC79A),
+    paperTop: Color(0xFF101A2B),
+    paperBottom: Color(0xFF0A1120),
+    ink: Color(0xFFEBD9AE),
     gold: Color(0xFFB99A5B),
     frame: Color(0xFF8A7440),
     banner: Color(0xFF10221B),
     bannerInk: Color(0xFFC9A96A),
     medallion: Color(0xFF0E1F18),
+    highlight: Color(0x33C9AE76),
+  );
+
+  /// The printed page: cream paper, dark ink for the ayah, gold kept for the
+  /// ornament, the frame and the medallions. The ink is dark on purpose —
+  /// gold on cream is pretty and unreadable.
+  static const MushafPalette cream = MushafPalette(
+    paperTop: Color(0xFFF9F1DC),
+    paperBottom: Color(0xFFEFE1C2),
+    ink: Color(0xFF2A2118),
+    gold: Color(0xFFB08A3E),
+    frame: Color(0xFFC2A15A),
+    banner: Color(0xFFF3E7CB),
+    bannerInk: Color(0xFF6B4E1E),
+    medallion: Color(0xFFF6EBD2),
+    highlight: Color(0x40C9A227),
   );
 }
 
@@ -63,15 +102,28 @@ class MushafPalette {
 class MushafSheet extends StatefulWidget {
   final QuranText quran;
   final int page;
-  final bool night;
+  final MushafPalette palette;
+
+  /// One tap selects the ayah and starts it playing; the sheet (tafsir,
+  /// translation, share) stays on the long press.
+  final void Function(Ayah ayah) onAyahTap;
   final void Function(Ayah ayah) onAyahLongPress;
+
+  /// The ayah currently playing, as "surah:ayah", highlighted in the text.
+  final String? selected;
+
+  /// His own type size, 1.0 being the size that fits a page exactly.
+  final double scale;
 
   const MushafSheet({
     super.key,
     required this.quran,
     required this.page,
-    required this.night,
+    required this.palette,
+    required this.onAyahTap,
     required this.onAyahLongPress,
+    this.selected,
+    this.scale = 1.0,
   });
 
   @override
@@ -124,14 +176,14 @@ class _MushafSheetState extends State<MushafSheet> {
     return segs;
   }
 
-  static const double _frameOuter = 9;
-  static const double _frameInner = 8;
-  static const double _textPad = 9;
+  static const double _frameOuter = 7;
+  static const double _frameInner = 7;
+  static const double _textPad = 7;
   static const double _footerH = 40;
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.night ? MushafPalette.night : MushafPalette.green;
+    final p = widget.palette;
     final segs = _segments();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -145,7 +197,8 @@ class _MushafSheetState extends State<MushafSheet> {
           ),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: Colors.black.withOpacity(widget.night ? .45 : .35),
+              color: Colors.black.withOpacity(
+                  p.paperTop.computeLuminance() > .5 ? .18 : .40),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -168,12 +221,16 @@ class _MushafSheetState extends State<MushafSheet> {
                   left: inset,
                   width: boxW,
                   height: boxH,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: boxW,
-                      child: _body(segs, fit, p),
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: boxH),
+                      child: Center(
+                        child: SizedBox(
+                          width: boxW,
+                          child: _body(segs, fit, p),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -201,8 +258,8 @@ class _MushafSheetState extends State<MushafSheet> {
     var reserved = 0.0;
     for (final s in segs) {
       if (s.starts) {
-        reserved += 46;
-        if (s.basmala != null) reserved += 42;
+        reserved += 42;
+        if (s.basmala != null) reserved += 38;
       }
       reserved += 10;
     }
@@ -227,7 +284,9 @@ class _MushafSheetState extends State<MushafSheet> {
     final lines = _lineCount(segs, w, lo);
     if (lines == 0) return const _Fit(11.0, 1.6);
     final lh = (textH / (lines * lo)).clamp(1.6, 2.6);
-    return _Fit(lo, lh);
+    // his own size sits on top of the fit: at 1.0 the page fills exactly, above
+    // it the page scrolls inside its frame rather than shrinking back
+    return _Fit(lo * widget.scale, lh);
   }
 
   int _lineCount(List<_Seg> segs, double w, double f) {
@@ -251,7 +310,22 @@ class _MushafSheetState extends State<MushafSheet> {
     return lines;
   }
 
+  /// The character ranges of each ayah inside the paragraph, so a tap can be
+  /// turned back into the ayah it landed on. A WidgetSpan counts as one
+  /// character, which is why each ayah is text + medallion + space.
+  List<_Range> _ranges = <_Range>[];
+
+  Ayah? _ayahAt(int offset) {
+    for (final r in _ranges) {
+      if (offset >= r.start && offset <= r.end) return r.ayah;
+    }
+    if (_ranges.isEmpty) return null;
+    if (offset < _ranges.first.start) return _ranges.first.ayah;
+    return _ranges.last.ayah;
+  }
+
   Widget _body(List<_Seg> segs, _Fit fit, MushafPalette p) {
+    _ranges = <_Range>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -267,7 +341,7 @@ class _MushafSheetState extends State<MushafSheet> {
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontFamily: 'AmiriQuran',
-                  fontSize: fit.size * 1.18,
+                  fontSize: fit.size * 1.14,
                   height: 1.7,
                   color: p.bannerInk,
                 ),
@@ -275,41 +349,75 @@ class _MushafSheetState extends State<MushafSheet> {
               const SizedBox(height: 4),
             ],
           ],
-          RichText(
-            textAlign: TextAlign.justify,
-            textDirection: TextDirection.rtl,
-            text: TextSpan(
-              style: TextStyle(
-                fontFamily: 'AmiriQuran',
-                fontSize: fit.size,
-                height: fit.leading,
-                color: p.ink,
-              ),
-              children: <InlineSpan>[
-                for (final a in s.ayat) ...<InlineSpan>[
-                  TextSpan(
-                    text: a.text,
-                    recognizer: _recFor(a),
-                  ),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: fit.size * .16),
-                      child: _Medallion(
-                        label: arDigits(a.ayah),
-                        size: fit.size * 1.35,
-                        palette: p,
-                      ),
-                    ),
-                  ),
-                  const TextSpan(text: ' '),
-                ],
-              ],
-            ),
-          ),
+          _paragraph(s, fit, p),
           const SizedBox(height: 10),
         ],
       ],
+    );
+  }
+
+  Widget _paragraph(_Seg s, _Fit fit, MushafPalette p) {
+    final key = GlobalKey();
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final a in s.ayat) {
+      final selected = widget.selected == '${a.surah}:${a.ayah}';
+      _ranges.add(_Range(cursor, cursor + a.text.length, a));
+      cursor += a.text.length + 2; // medallion placeholder + the space after it
+      spans.add(TextSpan(
+        text: a.text,
+        recognizer: _recFor(a),
+        style: selected
+            ? TextStyle(
+                color: p.bannerInk,
+                backgroundColor: p.highlight,
+              )
+            : null,
+      ));
+      spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: fit.size * .16),
+          child: _Medallion(
+            label: arDigits(a.ayah),
+            size: fit.size * 1.35,
+            palette: p,
+          ),
+        ),
+      ));
+      spans.add(const TextSpan(text: ' '));
+    }
+
+    final text = RichText(
+      key: key,
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+      text: TextSpan(
+        style: TextStyle(
+          fontFamily: 'AmiriQuran',
+          fontSize: fit.size,
+          height: fit.leading,
+          color: p.ink,
+          // a faint halo: on a dark page it thickens the stroke a little,
+          // which is what makes the gold read sharper without changing the face
+          shadows: <Shadow>[
+            Shadow(color: p.ink.withOpacity(.28), blurRadius: fit.size * .10),
+          ],
+        ),
+        children: spans,
+      ),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (details) {
+        final ro = key.currentContext?.findRenderObject();
+        if (ro is! RenderParagraph) return;
+        final pos = ro.getPositionForOffset(details.localPosition);
+        final a = _ayahAt(pos.offset);
+        if (a != null) widget.onAyahTap(a);
+      },
+      child: text,
     );
   }
 
@@ -587,4 +695,10 @@ class _FramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _FramePainter old) => old.palette != palette;
+}
+
+class _Range {
+  final int start, end;
+  final Ayah ayah;
+  const _Range(this.start, this.end, this.ayah);
 }

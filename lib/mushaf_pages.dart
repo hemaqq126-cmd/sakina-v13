@@ -119,6 +119,15 @@ const List<PageStart> mushafPageStarts = <PageStart>[
   PageStart(103, 1), PageStart(106, 1), PageStart(109, 1), PageStart(112, 1),
 ];
 
+/// The first ayah of each of the 30 juz, from the same Tanzil file.
+const List<PageStart> mushafJuzStarts = <PageStart>[
+  PageStart(1, 1), PageStart(2, 142), PageStart(2, 253), PageStart(3, 93), PageStart(4, 24), PageStart(4, 148),
+  PageStart(5, 82), PageStart(6, 111), PageStart(7, 88), PageStart(8, 41), PageStart(9, 93), PageStart(11, 6),
+  PageStart(12, 53), PageStart(15, 1), PageStart(17, 1), PageStart(18, 75), PageStart(21, 1), PageStart(23, 1),
+  PageStart(25, 21), PageStart(27, 56), PageStart(29, 46), PageStart(33, 31), PageStart(36, 28), PageStart(39, 32),
+  PageStart(41, 47), PageStart(46, 1), PageStart(51, 31), PageStart(58, 1), PageStart(67, 1), PageStart(78, 1),
+];
+
 const String _arDigits = '٠١٢٣٤٥٦٧٨٩';
 
 /// Arabic-Indic digits, the way a mushaf prints its numbers.

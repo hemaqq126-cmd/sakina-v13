@@ -29,7 +29,7 @@ A cinematic, Arabic-first, offline Flutter app for dhikr, prayer times and the a
 - **Day-key fix.** The app filed dhikr under one day key and the stats read another, so streak, week, month and the missed-wird line stayed at zero on a real phone. One key now, from `Daily.key`, with the old key carried over on load.
 
 ## What is in 1.3.0
-- **Ayah of the day.** 36 ayat, text taken from the Tanzil Project Quran text (Uthmani) by reference and never typed by hand; `test/quran_text_test.dart` re-reads the bundled source file and fails the build if any reference is missing or the text differs by a character. Shown once a day, same all day, one quiet card on the home screen with «سورة … · آية …» and nothing else. Attribution and the tanzil.net link are in About, as Tanzil's terms require. The full text ships at `ci/quran/quran_uthmani.txt` for the test.
+- **Ayah of the day.** 36 ayat, text taken from the Tanzil Project Quran text (Uthmani) by reference and never typed by hand; `test/quran_text_test.dart` re-reads the bundled source file and fails the build if any reference is missing or the text differs by a character. Shown once a day, same all day, one quiet card on the home screen with «سورة … · آية …» and nothing else. Attribution and the tanzil.net link are in About, as Tanzil's terms require. The full text ships at `assets/quran/quran_uthmani.txt`, and the test reads that same file.
 - **Morning and evening adhkar** with a counter per item. Wording, counts and hadith sources come verbatim from the MIT-licensed dataset https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB (Hisn al-Muslim). Counts are only the ones the source states, and each item shows its source.
 - **Daily wird** on the home screen: today's dhikr against a 100 target, and what he missed yesterday.
 - **Weekly and monthly stats**: streak, 7-day and 30-day totals and active days, with bars.
@@ -52,8 +52,7 @@ A cinematic, Arabic-first, offline Flutter app for dhikr, prayer times and the a
   battery saving, otherwise the system can delay the alarm.
 
 ## Adhan audio
-`ci/assets/adhan.ogg` (also copied to `android/app/src/main/assets/adhan.ogg`,
-which is the copy the app actually plays) is the Makkah Haram adhan from the
+`android/app/src/main/assets/adhan.ogg` is the Makkah Haram adhan from the
 Internet Archive item "Azaan of World Mosques":
 https://archive.org/details/azaan-of-world-mosques-english
 
@@ -81,7 +80,6 @@ Requires Flutter stable and Android SDK, on a computer or a CI runner:
 
 ```bash
 flutter create --platforms=android --org com.sakina --project-name sakina .
-python3 ci/patch_android.py     # native adhan, location, manifest permissions
 flutter pub get
 flutter analyze --no-fatal-infos
 flutter test
@@ -90,10 +88,11 @@ flutter build apk --release
 
 APK output: `build/app/outputs/flutter-apk/app-release.apk`.
 
-`ci/patch_android.py` is idempotent: it copies the Kotlin sources in
-`ci/native/` into the generated Android project, drops `adhan.ogg` into
-`android/app/src/main/assets/`, and adds the permissions, receiver and service
-to `AndroidManifest.xml`. The GitHub workflow at
+This project ships its own complete `android/` project: the Kotlin sources, the
+manifest permissions, the receivers and the audio are all in the zip, so nothing
+patches them afterwards. (An older `ci/patch_android.py` did that job; it was
+removed because a stale copy of it silently overwrote live code — see
+BUILD_NOTES.md.) The GitHub workflow at
 `.github/workflows/android-apk.yml` runs all of this, and only runs
 `flutter create` when the `android` folder is missing, so the native additions
 are never overwritten.
