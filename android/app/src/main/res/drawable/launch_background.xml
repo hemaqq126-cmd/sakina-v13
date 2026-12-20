@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launch window is the splash itself: white, the wordmark and the line,
-     so there is no flash of an empty page before Flutter's splash draws. -->
+<!-- The launch window is the splash itself: dark emerald, the gold wordmark
+     and the one line, so there is no flash of an empty page before Flutter's
+     splash draws. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
+    <item android:drawable="@color/splash_bg" />
     <item>
         <bitmap
-            android:gravity="fill"
-            android:scaleType="centerCrop"
+            android:gravity="center"
             android:src="@drawable/splash" />
     </item>
 </layer-list>

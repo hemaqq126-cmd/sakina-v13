@@ -22,16 +22,17 @@ import 'quran.dart';
 import 'share.dart';
 import 'updater.dart';
 
-// «ذكر»: a white page, green as the accent, near-black text. The gold is gone
-// from the app's structure; it survives only inside the mushaf's printed page.
-const ink = Color(0xFF14261C); // text
-const deep = Color(0xFFFFFFFF); // page
-const emerald = Color(0xFF17603E); // accent green
-const gold = Color(0xFF17603E); // structural accent, no longer gold
-const ivory = Color(0xFF14261C); // light-theme text
-const muted = Color(0xFF4E6157); // secondary text, dark enough on white
-const hairline = Color(0xFFE1E8E2); // card borders
-const paperAlt = Color(0xFFFAFAF7); // cards sitting on white
+// «ذكر» wears the v1.4.4 look he asked to go back to: dark emerald surfaces,
+// gold as the structural accent.
+const ink = Color(0xFF07130F);
+const deep = Color(0xFF0D211A);
+const emerald = Color(0xFF174333);
+const gold = Color(0xFFD2B477);
+const ivory = Color(0xFFF1E8D5);
+const muted = Color(0xFFAFB9AE);
+// translucent fills that used to be written inline, kept as named colours
+const hairline = Color(0x1FD2B477); // gold at 12%
+const paperAlt = Color(0x08FFFFFF); // white at 3%
 
 void main() => runApp(const SakinaApp());
 
@@ -45,14 +46,10 @@ class SakinaApp extends StatelessWidget {
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox.shrink()),
         theme: ThemeData(
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: deep,
-          colorScheme: const ColorScheme.light(
-              primary: emerald,
-              onPrimary: Colors.white,
-              secondary: emerald,
-              surface: deep,
-              onSurface: ink),
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: ink,
+          colorScheme: const ColorScheme.dark(
+              primary: gold, secondary: emerald, surface: deep),
           dialogTheme: const DialogThemeData(
               backgroundColor: deep, surfaceTintColor: Colors.transparent),
           bottomSheetTheme: const BottomSheetThemeData(
@@ -103,9 +100,9 @@ const dhikrItems = <Dhikr>[
       'متفق عليه: كنز من كنوز الجنة', 100),
 ];
 
-/// The launch screen: white, the wordmark and the one line, then the app.
-/// It lives inside the running app, so returning from the background never
-/// replays it; only a cold start does.
+/// The launch screen: dark emerald, the gold wordmark and the one line, then
+/// the app. It lives inside the running app, so returning from the background
+/// never replays it; only a cold start does.
 class SplashThen extends StatefulWidget {
   final Widget Function() build;
   const SplashThen(this.build, {super.key});
@@ -137,30 +134,34 @@ class _Splash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text('ذكر',
-              style: TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 92,
-                  height: 1.0,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF17603E))),
-          SizedBox(height: 14),
-          Text('تسبيح وأذكار ومصحف كامل',
-              style: TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 20,
-                  color: Color(0xFF14261C))),
-          SizedBox(height: 6),
-          Text('من غير نت ومن غير إعلانات',
-              style: TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 15,
-                  color: Color(0xFF4E6157))),
-        ],
+      color: deep,
+      child: const SizedBox.expand(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text('ذكر',
+                  style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 92,
+                      height: 1.0,
+                      fontWeight: FontWeight.w700,
+                      color: gold)),
+              SizedBox(height: 14),
+              Text('تسبيح وأذكار ومصحف كامل',
+                  style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 20,
+                      color: ivory)),
+              SizedBox(height: 6),
+              Text('من غير نت ومن غير إعلانات',
+                  style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 15,
+                      color: muted)),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -449,7 +450,7 @@ class _SakinaShellState extends State<SakinaShell>
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: paperAlt,
+        backgroundColor: deep,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('فيه تحديث ${info.versionLabel}',
             textAlign: TextAlign.right,
@@ -464,7 +465,7 @@ class _SakinaShellState extends State<SakinaShell>
           FilledButton(
               onPressed: () => Navigator.of(c).pop(true),
               style: FilledButton.styleFrom(
-                  backgroundColor: gold, foregroundColor: paperAlt),
+                  backgroundColor: gold, foregroundColor: ink),
               child: const Text('حدّث')),
         ],
       ),
@@ -485,7 +486,7 @@ class _SakinaShellState extends State<SakinaShell>
       context: context,
       barrierDismissible: false,
       builder: (c) => AlertDialog(
-        backgroundColor: paperAlt,
+        backgroundColor: deep,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('بنزّل التحديث',
             textAlign: TextAlign.right,
@@ -555,7 +556,7 @@ class _SakinaShellState extends State<SakinaShell>
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: paperAlt,
+        backgroundColor: deep,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('ختمة جديدة',
             textAlign: TextAlign.right,
@@ -819,7 +820,7 @@ class _SakinaShellState extends State<SakinaShell>
       ),
       bottomNavigationBar: NavigationBar(
         height: 70,
-        backgroundColor: paperAlt,
+        backgroundColor: deep,
         indicatorColor: gold.withOpacity(.16),
         selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),

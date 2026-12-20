@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'main.dart' show ink, gold, ivory, muted, paperAlt, hairline, deep, emerald;
+import 'main.dart' show ink, gold, ivory, muted;
 import 'prayer_times.dart';
 import 'share.dart';
 
@@ -94,8 +94,14 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
     final done = _now.difference(previous.time).inSeconds;
     final progress = span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
 
-    return Material(
-      color: deep,
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF11291F), ink, Color(0xFF050B08)],
+        ),
+      ),
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
@@ -117,8 +123,8 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: hairline),
-                      color: paperAlt,
+                      border: Border.all(color: gold.withOpacity(.35)),
+                      color: Colors.white.withOpacity(.03),
                     ),
                     child: Row(
                       children: [
@@ -140,8 +146,8 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: hairline),
-                      color: paperAlt,
+                      border: Border.all(color: gold.withOpacity(.28)),
+                      color: Colors.white.withOpacity(.03),
                     ),
                     child: const Icon(Icons.ios_share, size: 15, color: gold),
                   ),
@@ -194,13 +200,14 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        color: paperAlt,
-        border: Border.all(color: hairline),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF1C4B39), Color(0xFF0E271E), Color(0xFF091A14)],
+        ),
+        border: Border.all(color: gold.withOpacity(.30)),
         boxShadow: [
-          BoxShadow(
-              color: const Color(0xFF14261C).withOpacity(.05),
-              blurRadius: 18,
-              offset: const Offset(0, 6)),
+          BoxShadow(color: gold.withOpacity(.10), blurRadius: 40, spreadRadius: 2),
         ],
       ),
       child: Column(
@@ -236,7 +243,7 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 5,
-              backgroundColor: hairline,
+              backgroundColor: Colors.white.withOpacity(.07),
               valueColor: AlwaysStoppedAnimation<Color>(gold.withOpacity(.85)),
             ),
           ),
@@ -256,12 +263,12 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 color: p.key == nextKey
-                    ? emerald.withOpacity(.10)
-                    : paperAlt,
+                    ? gold.withOpacity(.10)
+                    : Colors.white.withOpacity(.025),
                 border: Border.all(
                   color: p.key == nextKey
-                      ? emerald
-                      : emerald.withOpacity(.10),
+                      ? gold.withOpacity(.45)
+                      : gold.withOpacity(.10),
                 ),
               ),
               child: Column(
@@ -286,9 +293,9 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
   Widget _adhanStrip() => Container(
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
         decoration: BoxDecoration(
-          color: paperAlt,
+          color: Colors.white.withOpacity(.03),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: hairline),
+          border: Border.all(color: gold.withOpacity(.14)),
         ),
         child: Row(
           children: [
@@ -327,9 +334,9 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
   Widget _permissionNote() => Container(
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: emerald.withOpacity(.07),
+          color: gold.withOpacity(.07),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: hairline),
+          border: Border.all(color: gold.withOpacity(.28)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -27,10 +27,10 @@ Future<void> shareSakina(BuildContext context) async {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        backgroundColor: const Color(0xFF14261C),
+        backgroundColor: const Color(0xFF17352B),
         content: Text('المشاركة مش متاحة على الجهاز ده',
             textAlign: TextAlign.right,
-            style: TextStyle(color: Colors.white)),
+            style: TextStyle(color: Color(0xFFF3EEDF))),
       ),
     );
   }

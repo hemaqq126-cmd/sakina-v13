@@ -5,11 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'adhkar_page.dart' show appPalette;
 import 'audio.dart';
 import 'ayat_data.dart';
 import 'bookmarks.dart';
-import 'main.dart' show gold, ivory, muted, paperAlt;
+import 'main.dart' show gold, ivory, muted, ink;
 import 'mushaf_pages.dart';
 import 'mushaf_sheet.dart';
 import 'pagination.dart';
@@ -48,8 +47,7 @@ class MushafPage extends StatefulWidget {
 class _MushafPageState extends State<MushafPage> {
   bool _ready = false;
   bool _pageMode = true;
-  // The white app opens the mushaf on its printed cream page.
-  MushafTheme _theme = MushafTheme.cream;
+  MushafTheme _theme = MushafTheme.green;
   int _page = 1;
   String? _selected;
   double _textScale = 1.0;
@@ -122,10 +120,9 @@ class _MushafPageState extends State<MushafPage> {
       _pageMode = mode != 'scroll';
       _page = (page < 1 || page > mushafPageCount) ? 1 : page;
       _theme = paletteName == null
-          ? (legacyNight ? MushafTheme.navy : MushafTheme.cream)
+          ? (legacyNight ? MushafTheme.navy : MushafTheme.green)
           : MushafPalette.themeOf(paletteName);
       _textScale = (p.getDouble(_kScale) ?? 1.0).clamp(0.85, 1.5);
-      appPalette.value = _theme;
       _surah = (surah == null || surah < 1 || surah > 114) ? null : surah;
       _restoreOffset = p.getDouble('mushaf_offset_${_surah ?? 1}') ?? 0;
       _pages = PageController(initialPage: _indexOfPage(_page));
@@ -162,7 +159,6 @@ class _MushafPageState extends State<MushafPage> {
       MushafTheme.navy => MushafTheme.green,
     };
     setState(() => _theme = next);
-    appPalette.value = next;
     _prefs((p) {
       p.setString(_kPalette, MushafPalette.nameOf(next));
       p.setBool(_kNightLegacy, next == MushafTheme.navy);
@@ -398,7 +394,7 @@ class _MushafPageState extends State<MushafPage> {
             fontFamily: 'Amiri',
             fontSize: 15,
             height: 1.2,
-            color: on ? pal.gold : muted,
+            color: on ? pal.gold : pal.ink.withOpacity(.55),
           ),
         ),
       ),
@@ -484,7 +480,7 @@ class _MushafPageState extends State<MushafPage> {
                       style: TextStyle(
                           color: _player.error != null
                               ? const Color(0xFFE0A37A)
-                              : muted,
+                              : pal.ink.withOpacity(.6),
                           fontSize: 11),
                     ),
                   ],
@@ -503,7 +499,7 @@ class _MushafPageState extends State<MushafPage> {
               IconButton(
                 onPressed: () => _player.stop(),
                 icon: Icon(Icons.close_rounded,
-                    color: muted, size: 18),
+                    color: pal.ink.withOpacity(.55), size: 18),
               ),
             ],
           ),
@@ -595,7 +591,7 @@ class _MushafPageState extends State<MushafPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: paperAlt,
+      backgroundColor: const Color(0xFF0D211A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -817,7 +813,7 @@ class _MushafPageState extends State<MushafPage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                   decoration: BoxDecoration(
-                    color: paperAlt.withOpacity(.92),
+                    color: const Color(0xFF0D211A).withOpacity(.92),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: gold.withOpacity(.28)),
                   ),
@@ -844,7 +840,7 @@ class _MushafPageState extends State<MushafPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: paperAlt,
+      backgroundColor: const Color(0xFF0D211A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -963,7 +959,7 @@ class _MushafPageState extends State<MushafPage> {
   void _toast(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: paperAlt,
+        backgroundColor: const Color(0xFF17352B),
         duration: const Duration(milliseconds: 1600),
         content: Text(text,
             textAlign: TextAlign.right,
@@ -979,7 +975,7 @@ class _MushafPageState extends State<MushafPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: paperAlt,
+      backgroundColor: const Color(0xFF0D211A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1257,7 +1253,7 @@ class _Medallion extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: paperAlt,
+          color: const Color(0xFF12291F),
           border: Border.all(color: gold.withOpacity(.45)),
         ),
         child: Text(label,

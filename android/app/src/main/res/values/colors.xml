@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the dark emerald of v1.4.4, so the system splash and the app's own
+         splash hand over to each other with no white flash anywhere -->
+    <color name="splash_bg">#0D211A</color>
+    <color name="app_bg">#07130F</color>
+</resources>

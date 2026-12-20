@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_data.dart';
-import 'main.dart' show muted, ink;
 import 'mushaf_pages.dart' show arDigits;
 import 'mushaf_sheet.dart' show MushafPalette, MushafTheme;
 
@@ -37,19 +36,6 @@ class AdhkarPage extends StatefulWidget {
   @override
   State<AdhkarPage> createState() => _AdhkarPageState();
 }
-
-/// The adhkar screen's own colours: white paper, green accent, no gold.
-const MushafPalette _light = MushafPalette(
-  paperTop: Color(0xFFFFFFFF),
-  paperBottom: Color(0xFFFAFAF7),
-  ink: Color(0xFF14261C),
-  gold: Color(0xFF17603E),
-  frame: Color(0xFFE1E8E2),
-  banner: Color(0xFFFFFFFF),
-  bannerInk: Color(0xFF17603E),
-  medallion: Color(0xFFEAF1EC),
-  highlight: Color(0xFFDCEBE1),
-);
 
 class _AdhkarPageState extends State<AdhkarPage> {
   int _list = 0; // 0 morning, 1 evening
@@ -136,7 +122,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
     return ValueListenableBuilder<MushafTheme>(
       valueListenable: appPalette,
       builder: (context, theme, _) {
-        final p = _light;
+        final p = MushafPalette.of(theme);
         final done = _count >= _item.count;
         return Container(
           decoration: BoxDecoration(
@@ -258,7 +244,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                 fontFamily: 'Amiri',
                 fontSize: 13,
                 height: 1.2,
-                color: on ? p.gold : ink)),
+                color: on ? p.gold : p.ink.withOpacity(.6))),
       ),
     );
   }
@@ -333,7 +319,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
         const SizedBox(height: 2),
         Text(label,
             textDirection: TextDirection.rtl,
-            style: TextStyle(color: muted, fontSize: 11)),
+            style: TextStyle(color: p.ink.withOpacity(.55), fontSize: 11)),
       ],
     );
   }
@@ -371,7 +357,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                     style: TextStyle(color: p.gold, fontSize: 26, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text('دوس',
-                    style: TextStyle(color: muted, fontSize: 11)),
+                    style: TextStyle(color: p.ink.withOpacity(.55), fontSize: 11)),
               ],
             ),
           ],
@@ -398,7 +384,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
           ),
           Text('${arDigits(_index + 1)} / ${arDigits(_items.length)}',
               textDirection: TextDirection.ltr,
-              style: TextStyle(color: muted, fontSize: 12)),
+              style: TextStyle(color: p.ink.withOpacity(.5), fontSize: 12)),
           TextButton.icon(
             onPressed: atEnd ? null : () => _go(1),
             icon: Icon(Icons.chevron_left, color: atEnd ? disabled : p.gold, size: 18),
