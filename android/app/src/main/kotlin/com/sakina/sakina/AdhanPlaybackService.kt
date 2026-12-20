@@ -6,6 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.database.ContentObserver
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.audiofx.LoudnessEnhancer
@@ -67,7 +72,10 @@ class AdhanPlaybackService : Service() {
             player = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        // Media, not alarm: the phone's volume keys drive this
+                        // stream, which is what lets volume-down stop the adhan
+                        // while the phone is locked.
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
@@ -90,6 +98,7 @@ class AdhanPlaybackService : Service() {
             } catch (_: Exception) {
             }
             holdWakeLock()
+            watchVolumeKey()
         } catch (_: Exception) {
             stopSelf()
         }
@@ -104,6 +113,64 @@ class AdhanPlaybackService : Service() {
             out.outputStream().use { output -> input.copyTo(output) }
         }
         return out
+    }
+
+    /**
+     * The physical volume keys never reach a background app, and a locked phone
+     * sends them nowhere. So we do not listen for the key: we watch the media
+     * stream's own volume while the adhan plays, and a drop stops playback.
+     * That works locked, from another app, and on any launcher.
+     *
+     * Guards against misfires: the baseline is taken a moment after playback
+     * starts, so a stream that was already low is not read as "he turned it
+     * down", and only a change after that moment counts.
+     */
+    private var volumeObserver: ContentObserver? = null
+    private var lastVolume = -1
+
+    private fun watchVolumeKey() {
+        if (volumeObserver != null) return
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val handler = Handler(Looper.getMainLooper())
+        val observer = object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                val now = try {
+                    am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                } catch (_: Exception) {
+                    return
+                }
+                val was = lastVolume
+                lastVolume = now
+                if (was > 0 && now < was) stopSelf()
+            }
+        }
+        volumeObserver = observer
+        try {
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.VOLUME_MUSIC),
+                false,
+                observer
+            )
+        } catch (_: Exception) {
+        }
+        // baseline after the stream has settled, so a headset connect or an
+        // already-low volume at start is not mistaken for a key press
+        handler.postDelayed({
+            try {
+                lastVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            } catch (_: Exception) {
+            }
+        }, 900)
+    }
+
+    private fun stopWatchingVolume() {
+        val o = volumeObserver ?: return
+        volumeObserver = null
+        lastVolume = -1
+        try {
+            contentResolver.unregisterContentObserver(o)
+        } catch (_: Exception) {
+        }
     }
 
     private fun holdWakeLock() {
@@ -171,6 +238,7 @@ class AdhanPlaybackService : Service() {
 
     override fun onDestroy() {
         isPlaying = false
+        stopWatchingVolume()
         try {
             enhancer?.enabled = false
             enhancer?.release()

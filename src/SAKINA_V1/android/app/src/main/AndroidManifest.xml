@@ -60,6 +60,10 @@
             <action android:name="android.intent.action.BOOT_COMPLETED" />
             <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            <!-- a timezone or clock change moves the wall-clock prayer times:
+                 re-arm the stored alarms instead of waiting for the next open -->
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            <action android:name="android.intent.action.TIME_SET" />
         </intent-filter>
     </receiver>
     <service

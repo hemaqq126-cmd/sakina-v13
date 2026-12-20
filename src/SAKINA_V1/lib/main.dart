@@ -194,6 +194,9 @@ class _SakinaShellState extends State<SakinaShell>
   bool fromGps = true;
   bool exactGranted = false;
   City place = egyptCities[3];
+  /// The last fix the phone gave, used for the adhan times so the alarms follow
+  /// the real place rather than the picked city.
+  double? gpsLat, gpsLng;
   late PrayerTimes times = _computeFor(place, DateTime.now());
 
   late final AnimationController ambience = AnimationController(
@@ -205,6 +208,14 @@ class _SakinaShellState extends State<SakinaShell>
       lowerBound: .96,
       upperBound: 1)
     ..repeat(reverse: true);
+
+  /// The day's times at the phone's own coordinates when it has a fix, else at
+  /// the picked city.
+  PrayerTimes _forDay(DateTime day) =>
+      (fromGps && gpsLat != null && gpsLng != null)
+          ? PrayerTimes.compute(
+              latitude: gpsLat!, longitude: gpsLng!, date: day)
+          : _computeFor(place, day);
 
   static PrayerTimes _computeFor(City c, DateTime day) => PrayerTimes.compute(
       latitude: c.lat, longitude: c.lng, date: day);
@@ -342,6 +353,8 @@ class _SakinaShellState extends State<SakinaShell>
     final lng = double.tryParse(parts[1]);
     if (lat == null || lng == null) return;
     setState(() {
+      gpsLat = lat;
+      gpsLng = lng;
       times = PrayerTimes.compute(
           latitude: lat, longitude: lng, date: DateTime.now());
       fromGps = true;
@@ -362,6 +375,8 @@ class _SakinaShellState extends State<SakinaShell>
     final lng = double.tryParse(parts[1]);
     if (lat == null || lng == null) return;
     setState(() {
+      gpsLat = lat;
+      gpsLng = lng;
       times = PrayerTimes.compute(
           latitude: lat, longitude: lng, date: DateTime.now());
       fromGps = true;
@@ -386,7 +401,7 @@ class _SakinaShellState extends State<SakinaShell>
     final reminder = adhanReminder();
     for (var d = 0; d < 10; d++) {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
-      final t = _computeFor(place, day);
+      final t = _forDay(day);
       for (final entry in t.day) {
         if (entry.time.isAfter(now.add(const Duration(seconds: 20)))) {
           at.add(entry.time.millisecondsSinceEpoch);
@@ -1282,11 +1297,13 @@ class _SettingsPage extends StatelessWidget {
             title: const Text('اهتزاز عند التسبيح',
                 textAlign: TextAlign.right, style: TextStyle(color: ivory)),
           ),
+          // Says what the app actually offers: one white app, and three papers
+          // for the mushaf page, changed from the palette button there.
           const ListTile(
-              leading: Icon(Icons.dark_mode_outlined, color: gold),
-              title: Text('المظهر السينمائي الداكن',
+              leading: Icon(Icons.palette_outlined, color: gold),
+              title: Text('ورق المصحف',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-              subtitle: Text('الأخضر الزمردي والذهبي الهادئ',
+              subtitle: Text('كريمي (الأساسي)، وأخضر ونيڤي — من زرار البلِت جوه المصحف',
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
           const ListTile(
               leading: Icon(Icons.info_outline, color: gold),
