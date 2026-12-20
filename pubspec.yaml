@@ -1,7 +1,7 @@
 name: sakina
 description: SAKINA - a calm, cinematic Arabic dhikr companion with offline prayer times and adhan.
 publish_to: 'none'
-version: 1.4.1+7
+version: 1.4.2+8
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,7 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  audioplayers: ^6.1.0
   http: ^1.7.0
+  path_provider: ^2.1.5
   share_plus: ^12.0.2
   shared_preferences: ^2.3.2
 
@@ -28,3 +30,8 @@ flutter:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    # Amiri Quran (SIL Open Font License 1.1, assets/fonts/OFL-AmiriQuran.txt)
+    # is the face the Uthmani text is set in on the mushaf page.
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

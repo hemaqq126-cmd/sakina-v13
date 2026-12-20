@@ -72,6 +72,15 @@ class MainActivity : FlutterActivity() {
                         playTap()
                         result.success(null)
                     }
+                    "canInstallPackages" -> result.success(canInstallPackages())
+                    "openInstallSettings" -> {
+                        openInstallSettings()
+                        result.success(null)
+                    }
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        result.success(if (path == null) false else installApk(path))
+                    }
                     "stopAdhan" -> {
                         stopService(Intent(this, AdhanPlaybackService::class.java))
                         result.success(null)
@@ -79,6 +88,50 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // ---------------------------------------------------------------- updater
+
+    private fun canInstallPackages(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            packageManager.canRequestPackageInstalls()
+        else true
+
+    private fun openInstallSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    /// Hands the downloaded APK to the system installer through a FileProvider.
+    /// Returns false when it could not open, so the app can say one plain line.
+    private fun installApk(path: String): Boolean {
+        val file = java.io.File(path)
+        if (!file.exists()) return false
+        if (!canInstallPackages()) return false
+        return try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     // ---------------------------------------------------------------- location

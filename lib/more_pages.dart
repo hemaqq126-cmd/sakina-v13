@@ -276,119 +276,16 @@ class _AdhkarPageState extends State<AdhkarPage> {
       );
 }
 
-/// Week and month at a glance: bars, totals, and how many days he showed up.
-class ProgressPage extends StatelessWidget {
-  final Map<String, int> days;
-  final DateTime now;
-  const ProgressPage({super.key, required this.days, required this.now});
-
-  @override
-  Widget build(BuildContext context) {
-    final week = Daily.lastDays(days, now, 7);
-    final month = Daily.lastDays(days, now, 30);
-    final weekTotal = week.fold<int>(0, (a, b) => a + b);
-    final monthTotal = month.fold<int>(0, (a, b) => a + b);
-    final weekActive = week.where((v) => v > 0).length;
-    final monthActive = month.where((v) => v > 0).length;
-    final streak = Daily.streak(days, now);
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF11291F), ink, Color(0xFF050B08)]),
-      ),
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            const Text('إنجازك',
-                style: TextStyle(
-                    color: ivory, fontSize: 22, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 16),
-            _stat('تتابع', '$streak يوم'),
-            const SizedBox(height: 10),
-            _stat('آخر ٧ أيام', '$weekTotal · $weekActive/7 يوم'),
-            const SizedBox(height: 10),
-            _stat('آخر ٣٠ يوم', '$monthTotal · $monthActive/30 يوم'),
-            const SizedBox(height: 22),
-            const Text('آخر ٧ أيام',
-                style: TextStyle(color: muted, fontSize: 12)),
-            const SizedBox(height: 10),
-            _bars(week, 7),
-            const SizedBox(height: 22),
-            const Text('آخر ٣٠ يوم',
-                style: TextStyle(color: muted, fontSize: 12)),
-            const SizedBox(height: 10),
-            _bars(month, 30),
-            const SizedBox(height: 26),
-            const Text(
-              'الأرقام وسيلة للمتابعة فقط؛ وليست مقياسًا لقبول العبادة أو الإخلاص.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: muted, height: 1.9, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: emerald.withOpacity(.45),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: gold.withOpacity(.2)),
-        ),
-        child: Row(
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    color: gold, fontSize: 22, fontWeight: FontWeight.w300)),
-            const Spacer(),
-            Text(label, style: const TextStyle(color: ivory, fontSize: 13)),
-          ],
-        ),
-      );
-
-  Widget _bars(List<int> values, int count) {
-    final maxV = values.fold<int>(1, (a, b) => b > a ? b : a);
-    return SizedBox(
-      height: 78,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < values.length; i++)
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: count > 10 ? 1 : 3),
-                child: Container(
-                  height: 8 + (values[i] / maxV) * 64,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    color: values[i] == 0
-                        ? Colors.white.withOpacity(.05)
-                        : gold.withOpacity(.28 + .55 * (values[i] / maxV)),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Encodes and decodes the per-day map for shared_preferences.
+/// The per-day counts, stored as JSON in one preference key. Kept here beside
+/// the counters so the shape never drifts between reading and writing.
 String encodeDays(Map<String, int> days) => jsonEncode(days);
 
 Map<String, int> decodeDays(String? raw) {
   if (raw == null || raw.isEmpty) return <String, int>{};
   try {
-    final m = jsonDecode(raw);
-    if (m is Map) {
-      return m.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
-    }
-  } catch (_) {}
-  return <String, int>{};
+    final m = jsonDecode(raw) as Map<String, dynamic>;
+    return m.map((k, v) => MapEntry(k, (v as num).toInt()));
+  } catch (_) {
+    return <String, int>{};
+  }
 }

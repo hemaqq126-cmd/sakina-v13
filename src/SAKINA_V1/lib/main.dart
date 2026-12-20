@@ -1,4 +1,5 @@
 import 'dart:ui' show FontFeature;
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +15,7 @@ import 'prayer_home.dart';
 import 'prayer_times.dart';
 import 'quran.dart';
 import 'share.dart';
-import 'stats.dart';
+import 'updater.dart';
 
 const ink = Color(0xFF07130F);
 const deep = Color(0xFF0D211A);
@@ -72,6 +73,11 @@ class SakinaShell extends StatefulWidget {
 class _SakinaShellState extends State<SakinaShell>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   int tab = 0, count = 0, total = 0, today = 0, goal = 33, selectedDhikr = 0;
+  bool roundFlash = false;
+  Timer? _flashTimer;
+  bool _updateShown = false;
+  bool _updateChecking = false;
+  Timer? _updateTimer;
   QuranText? quran;
   Ayah? dailyAyah;
   int wirdTarget = 100;
@@ -104,11 +110,18 @@ class _SakinaShellState extends State<SakinaShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    // one quiet look for a newer build, well after the first frame, so the app
+    // is never held up by it and says nothing when it cannot reach GitHub
+    _updateTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) _checkUpdate();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _updateTimer?.cancel();
+    _flashTimer?.cancel();
     ambience.dispose();
     pulse.dispose();
     super.dispose();
@@ -268,6 +281,126 @@ class _SakinaShellState extends State<SakinaShell>
     await NativeBridge.scheduleAdhan(at, labels);
   }
 
+
+  // ------------------------------------------------------------- updater
+  /// Asks GitHub whether a newer build exists. Silent unless there is one and
+  /// he asks for it: no errors, no dialogs, never blocks the app.
+  Future<void> _checkUpdate({bool manual = false}) async {
+    if (_updateChecking) return;
+    _updateChecking = true;
+    final info = await Updater.latest();
+    _updateChecking = false;
+    if (!mounted) return;
+    if (info == null) {
+      if (manual) _snack('مش قادر أوصل. جرّب تاني لما يكون فيه نت.');
+      return;
+    }
+    if (!Updater.isNewer(info.tag)) {
+      if (manual) _snack('إنت على أحدث نسخة.');
+      return;
+    }
+    if (!manual && _updateShown) return;
+    _updateShown = true;
+    await _offerUpdate(info);
+  }
+
+  String _firstLine(String notes) {
+    for (final line in notes.split('\n')) {
+      final t = line.replaceAll(RegExp(r'^[#*\-\s]+'), '').trim();
+      if (t.isNotEmpty) return t;
+    }
+    return 'نسخة أحدث من سكينة.';
+  }
+
+  Future<void> _offerUpdate(UpdateInfo info) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF0D211A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('فيه تحديث ${info.versionLabel}',
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: gold, fontSize: 18)),
+        content: Text(_firstLine(info.notes),
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: ivory, fontSize: 14, height: 1.7)),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: const Text('بعدين', style: TextStyle(color: muted))),
+          FilledButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold, foregroundColor: const Color(0xFF07130F)),
+              child: const Text('حدّث')),
+        ],
+      ),
+    );
+    if (go == true) await _runUpdate(info);
+  }
+
+  Future<void> _runUpdate(UpdateInfo info) async {
+    final progress = ValueNotifier<double>(0);
+    var closed = false;
+    void closeBar() {
+      if (closed) return;
+      closed = true;
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF0D211A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('بنزّل التحديث',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: gold, fontSize: 17)),
+        content: ValueListenableBuilder<double>(
+          valueListenable: progress,
+          builder: (_, v, __) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: v <= 0 ? null : v,
+                  minHeight: 6,
+                  backgroundColor: Colors.white.withOpacity(.06),
+                  valueColor: const AlwaysStoppedAnimation<Color>(gold),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(v <= 0 ? 'بس لحظة…' : '${(v * 100).round()}%',
+                  style: const TextStyle(color: muted, fontSize: 12)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    try {
+      final file = await Updater.download(info, onProgress: (v) => progress.value = v);
+      if (!mounted) return;
+      closeBar();
+      final allowed = await NativeBridge.canInstallPackages();
+      if (!allowed) {
+        _snack('محتاج تسمح لسكينة إنها تنصّب تحديثات، هفتحلك الإعدادات.');
+        await NativeBridge.openInstallSettings();
+        return;
+      }
+      final ok = await NativeBridge.installApk(file.path);
+      if (!ok && mounted) {
+        _snack('مش قادر أفتح شاشة التنصيب.');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      closeBar();
+      _snack('التنزيل ما كمّلش. جرّب تاني.');
+    }
+  }
+
   void _snack(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -279,13 +412,23 @@ class _SakinaShellState extends State<SakinaShell>
       ));
   }
 
+  /// One tap, one bead. The ring holds 33 beads; when the thirty-third lights,
+  /// the whole round glows for a beat and then clears for a new one. The big
+  /// number is the total and keeps climbing across rounds.
   void _tapDhikr() {
     setState(() {
       count++;
       total++;
       today++;
       days[_todayKey] = (days[_todayKey] ?? 0) + 1;
+      if (count % 33 == 0) roundFlash = true;
     });
+    if (count % 33 == 0) {
+      _flashTimer?.cancel();
+      _flashTimer = Timer(const Duration(milliseconds: 750), () {
+        if (mounted) setState(() => roundFlash = false);
+      });
+    }
     if (haptics) HapticFeedback.selectionClick();
     if (sound) NativeBridge.tapSound();
     _save();
@@ -418,15 +561,11 @@ class _SakinaShellState extends State<SakinaShell>
       ),
       _TasbeehPage(
         count: count,
-        goal: goal,
+        flash: roundFlash,
         dhikr: dhikrItems[selectedDhikr],
         pulse: pulse,
         onTap: _tapDhikr,
         onReset: _reset,
-        onGoal: (v) {
-          setState(() => goal = v);
-          _save();
-        },
         onChoose: () => _showDhikrPicker(),
       ),
       AdhkarPage(
@@ -435,7 +574,6 @@ class _SakinaShellState extends State<SakinaShell>
         onReset: _resetAdhkar,
       ),
       MushafPage(quran: quran),
-      ProgressPage(days: days, now: DateTime.now()),
       _SettingsPage(
         haptics: haptics,
         onHaptics: (v) {
@@ -460,6 +598,7 @@ class _SakinaShellState extends State<SakinaShell>
         },
         onTestAdhan: () => NativeBridge.playAdhanNow(),
         onLocate: _locateFromButton,
+        onCheckUpdate: () => _checkUpdate(manual: true),
       ),
     ];
     return Scaffold(
@@ -485,7 +624,6 @@ class _SakinaShellState extends State<SakinaShell>
               icon: Icon(Icons.radio_button_checked), label: 'السبحة'),
           NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
           NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'المصحف'),
-          NavigationDestination(icon: Icon(Icons.insights_rounded), label: 'إنجازي'),
           NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'الإعدادات'),
         ],
       ),
@@ -552,26 +690,24 @@ class PageFrame extends StatelessWidget {
 }
 
 class _TasbeehPage extends StatelessWidget {
-  final int count, goal;
+  final int count;
+  final bool flash;
   final Dhikr dhikr;
   final AnimationController pulse;
   final VoidCallback onTap, onReset, onChoose;
-  final ValueChanged<int> onGoal;
   const _TasbeehPage(
       {required this.count,
-      required this.goal,
+      required this.flash,
       required this.dhikr,
       required this.pulse,
       required this.onTap,
       required this.onReset,
-      required this.onGoal,
       required this.onChoose});
 
   @override
   Widget build(BuildContext context) => PageFrame(
         title: 'السبحة',
         child: LayoutBuilder(builder: (context, box) {
-          final done = goal > 0 && count >= goal;
           return Column(
             children: [
               const SizedBox(height: 6),
@@ -596,69 +732,45 @@ class _TasbeehPage extends StatelessWidget {
                   final side =
                       math.max(120.0, math.min(rb.maxWidth, rb.maxHeight));
                   return GestureDetector(
-                onTap: onTap,
-                child: SizedBox(
-                  width: side,
-                  height: side,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      AnimatedBuilder(
-                        animation: pulse,
-                        builder: (_, __) => CustomPaint(
-                          size: Size(side, side),
-                          painter: TasbeehRingPainter(
-                            count: count,
-                            goal: goal,
-                            phase: pulse.value,
-                            done: done,
-                          ),
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
+                    onTap: onTap,
+                    child: SizedBox(
+                      width: side,
+                      height: side,
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          Text('$count',
-                              key: const Key('counter'),
-                              style: const TextStyle(
-                                  color: gold,
-                                  fontSize: 82,
-                                  fontWeight: FontWeight.w200,
-                                  height: 1.0,
-                                  fontFeatures: [FontFeature.tabularFigures()])),
-                          const SizedBox(height: 4),
-                          Text(goal > 0 ? 'من $goal' : 'بلا هدف',
-                              style: const TextStyle(color: muted, fontSize: 13)),
-                          if (done) ...[
-                            const SizedBox(height: 6),
-                            const Text('تمّ العدد',
-                                style: TextStyle(
-                                    color: gold,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 1)),
-                          ] else ...[
-                            const SizedBox(height: 10),
-                            const Text('دوس للتسبيح',
-                                style: TextStyle(color: muted, fontSize: 12)),
-                          ],
+                          AnimatedBuilder(
+                            animation: pulse,
+                            builder: (_, __) => CustomPaint(
+                              size: Size(side, side),
+                              painter: TasbeehRingPainter(
+                                count: count,
+                                phase: pulse.value,
+                                flash: flash,
+                              ),
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('$count',
+                                  key: const Key('counter'),
+                                  style: const TextStyle(
+                                      color: gold,
+                                      fontSize: 82,
+                                      fontWeight: FontWeight.w200,
+                                      height: 1.0,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ])),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              );
+                    ),
+                  );
                 }),
               ),
-              Wrap(alignment: WrapAlignment.center, spacing: 9, children: [
-                for (final v in [33, 100, 1000])
-                  ChoiceChip(
-                      label: Text('$v'),
-                      selected: goal == v,
-                      onSelected: (_) => onGoal(v),
-                      selectedColor: gold.withOpacity(.24),
-                      labelStyle: TextStyle(color: goal == v ? gold : ivory))
-              ]),
               const SizedBox(height: 6),
               TextButton.icon(
                   onPressed: onReset,
@@ -678,14 +790,15 @@ class _TasbeehPage extends StatelessWidget {
 /// has passed hold their light, and the ones still ahead sit dark bronze with
 /// only a rim, so the ring reads as an object rather than a progress bar.
 class TasbeehRingPainter extends CustomPainter {
-  final int count, goal;
+  final int count;
   final double phase;
-  final bool done;
+  final bool flash;
   const TasbeehRingPainter(
-      {required this.count,
-      required this.goal,
-      required this.phase,
-      required this.done});
+      {required this.count, required this.phase, required this.flash});
+
+  /// The ring is a 33-bead masbaha. It is not a progress bar: one tap lights
+  /// exactly one bead, and the ring never shows a fraction of itself.
+  static const int beads = 33;
 
   static const _litCore = Color(0xFFFFE7B8);
   static const _litMid = Color(0xFFD9AE63);
@@ -698,9 +811,10 @@ class TasbeehRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 16;
-    final n = goal > 0 ? math.min(33, goal) : 33;
-    final frac = goal > 0 ? (count / goal).clamp(0.0, 1.0) : (count % n) / n;
-    final litCount = frac * n;
+    final n = beads;
+    final round = count % n; // beads lit in this round
+    final litCount = flash ? n : round;
+    final currentIndex = flash ? -1 : round;
     final baseR = math.max(5.0, math.min(13.0, radius * 0.115));
 
     // a pool of light behind the whole masbaha
@@ -709,7 +823,7 @@ class TasbeehRingPainter extends CustomPainter {
         radius * 1.18,
         Paint()
           ..shader = RadialGradient(colors: [
-            gold.withOpacity(done ? .16 : .10),
+            gold.withOpacity(flash ? .20 : .10),
             emerald.withOpacity(.05),
             Colors.transparent,
           ]).createShader(
@@ -750,8 +864,8 @@ class TasbeehRingPainter extends CustomPainter {
       final depth = (math.sin(a) + 1) / 2; // 0 at the top of the ring, 1 at the bottom
       final pos = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
       final r = baseR * (0.88 + 0.22 * depth);
-      final lit = i < litCount.floor();
-      final current = !done && i == (litCount.floor() % n);
+      final lit = i < litCount;
+      final current = i == currentIndex;
       _bead(canvas, pos, r, lit: lit, current: current);
     }
   }
@@ -846,10 +960,7 @@ class TasbeehRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant TasbeehRingPainter old) =>
-      old.count != count ||
-      old.goal != goal ||
-      old.phase != phase ||
-      old.done != done;
+      old.count != count || old.phase != phase || old.flash != flash;
 }
 
 class _SettingsPage extends StatelessWidget {
@@ -857,6 +968,7 @@ class _SettingsPage extends StatelessWidget {
   final ValueChanged<bool> onHaptics, onSound, onAdhan;
   final String placeLabel;
   final VoidCallback onPickPlace, onFixPermission, onTestAdhan, onLocate;
+  final VoidCallback onCheckUpdate;
   const _SettingsPage({
     required this.haptics,
     required this.onHaptics,
@@ -870,6 +982,7 @@ class _SettingsPage extends StatelessWidget {
     required this.onFixPermission,
     required this.onTestAdhan,
     required this.onLocate,
+    required this.onCheckUpdate,
   });
   @override
   Widget build(BuildContext context) => PageFrame(
@@ -970,16 +1083,15 @@ class _SettingsPage extends StatelessWidget {
               title: Text('عن سكينة',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
               subtitle: Text(
-                  'رفيق بسيط يعينك على ذكر الله ومواقيت الصلاة. يعمل محليًا دون حساب ولا إنترنت.',
+                  'رفيق بسيط لذكر الله ومواقيت الصلاة والمصحف. من غير حساب ومن غير إعلانات، وكل حاجة بتشتغل من غير نت — التلاوة والتحديث بس هما اللي بيحتاجوا إنترنت.',
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
           ListTile(
-              leading: const Icon(Icons.bar_chart_rounded, color: gold),
-              title: const Text('الداش بورد',
+              leading: const Icon(Icons.system_update_alt_rounded, color: gold),
+              title: const Text('تحقق من التحديث',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-              subtitle: const Text('كام واحد نزّل التطبيق',
+              subtitle: const Text('لو فيه نسخة أحدث ينزّلها وينصّبها',
                   textAlign: TextAlign.right, style: TextStyle(color: muted)),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const StatsPage()))),
+              onTap: onCheckUpdate),
           ListTile(
               leading: const Icon(Icons.ios_share, color: gold),
               title: const Text('شارك التطبيق',
@@ -1022,7 +1134,23 @@ void showSourcesSheet(BuildContext context) {
     ],
     [
       'الخط',
-      'خط أميري (Amiri)، رخصة الخطوط الحرة OFL 1.1.',
+      'خط أميري (Amiri) وخط أميري قرآن (Amiri Quran)، رخصة الخطوط الحرة OFL 1.1.',
+    ],
+    [
+      'التفسير',
+      'التفسير الميسر — إصدار مجمع الملك فهد لطباعة المصحف الشريف، منقول عن مجموعة tafsir_api المفتوحة (رخصة المستودع MIT). مرفق مع التطبيق، آية آية.',
+    ],
+    [
+      'الترجمة',
+      'Muhammad Marmaduke Pickthall، The Meaning of the Glorious Koran (1930) — ملك عام، منقول عن مجموعة quran-api (Unlicense).',
+    ],
+    [
+      'التلاوة',
+      'المنشاوي، تلاوة مرتلة. آية آية من everyayah.com، والسورة كاملة من mp3quran.net. التلاوة محتاجة إنترنت، وتقدر تنزّل السورة وتسمعها من غير نت.',
+    ],
+    [
+      'التحديث',
+      'التطبيق بيسأل GitHub عن آخر نسخة وينزّلها وينصّبها. السؤال ده وإرسال الأذان والتلاوة بس هما اللي بيستخدموا الإنترنت.',
     ],
     [
       'التطبيق',

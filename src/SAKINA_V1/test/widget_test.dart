@@ -34,7 +34,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     final counter = find.byKey(const Key('counter'));
     expect(tester.widget<Text>(counter).data, '0');
-    await tester.tap(find.text('دوس للتسبيح'));
+    await tester.tap(find.byKey(const Key('counter')));
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.widget<Text>(find.byKey(const Key('counter'))).data, '1');
     await tester.pumpWidget(const SizedBox());

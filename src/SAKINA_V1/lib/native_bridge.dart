@@ -84,4 +84,33 @@ class NativeBridge {
       await _ch.invokeMethod<void>('stopAdhan');
     } catch (_) {}
   }
+
+  /// Whether Android lets this app hand an APK to its installer yet. The first
+  /// time it does not, the app says one plain line and opens the setting.
+  static Future<bool> canInstallPackages() async {
+    try {
+      return await _ch.invokeMethod<bool>('canInstallPackages') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> openInstallSettings() async {
+    try {
+      await _ch.invokeMethod<void>('openInstallSettings');
+    } catch (_) {}
+  }
+
+  /// Hands the downloaded APK to the system installer. False means it did not
+  /// open (usually the permission above).
+  static Future<bool> installApk(String path) async {
+    try {
+      return await _ch.invokeMethod<bool>('installApk', <String, dynamic>{
+        'path': path,
+      }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 }

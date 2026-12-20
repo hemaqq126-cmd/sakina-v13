@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Where a friend can get the app. This is the release page, so the link keeps
-/// working for every version after this one.
+import 'ayat_data.dart';
+
+/// Where a friend can get the app. The landing page, not the GitHub release
+/// page: a release link previews as GitHub chrome (and a "create an account"
+/// line) inside WhatsApp, which is not the first impression of a Quran app.
 const String appDownloadLink =
-    'https://github.com/hemaqq126-cmd/sakina-v13/releases/latest';
+    'https://hemaqq126-cmd.github.io/sakina-v13/';
 
 /// Short, in his own voice: what it is, that it costs nothing, and the link.
 const String appShareMessage = 'سبحة — تسبيح وأذكار ومصحف كامل، '
@@ -29,5 +32,18 @@ Future<void> shareSakina(BuildContext context) async {
             style: TextStyle(color: Color(0xFFF3EEDF))),
       ),
     );
+  }
+}
+
+/// Shares one ayah as text: the words exactly as the bundled mushaf has them,
+/// with the reference under them. Nothing is added to the Quran text itself.
+Future<void> shareAyah(Ayah ayah) async {
+  final text = '${ayah.text}\n\n${ayah.reference}';
+  try {
+    await SharePlus.instance.share(
+      ShareParams(text: text, subject: ayah.reference),
+    );
+  } catch (_) {
+    // no share sheet on this device: the caller's screen stays as it was
   }
 }
