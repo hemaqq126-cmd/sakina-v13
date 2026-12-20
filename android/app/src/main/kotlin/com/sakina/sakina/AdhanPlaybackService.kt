@@ -6,8 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
+import android.database.ContentObserver
+import android.media.AudioFocusRequest
+import android.provider.Settings
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -98,6 +99,7 @@ class AdhanPlaybackService : Service() {
             } catch (_: Exception) {
             }
             holdWakeLock()
+            holdAudioFocus()
             watchVolumeKey()
         } catch (_: Exception) {
             stopSelf()
@@ -117,59 +119,136 @@ class AdhanPlaybackService : Service() {
 
     /**
      * The physical volume keys never reach a background app, and a locked phone
-     * sends them nowhere. So we do not listen for the key: we listen for the
-     * system's own volume change on the stream the adhan plays on, and a drop
-     * stops playback. That works locked, from another app, and on any launcher.
+     * sends them nowhere. So we do not listen for the key: we watch the streams
+     * the keys actually move (media, and the ring stream on phones that route
+     * the key there) while the adhan plays, and the first drop after playback
+     * starts stops it. That works locked, from another app, and on any launcher.
      *
-     * Guards against misfires: the broadcast says which stream changed and what
-     * its new value is, so a headset, a ringer change or any other stream is
-     * ignored; the baseline is taken a moment after playback starts, so a
-     * stream that was already low is not read as "he turned it down".
+     * Public API only: Settings.System.getUriFor takes the settings name as a
+     * String, so "volume_music" / "volume_ring" are passed literally.
      */
-    private var volumeReceiver: BroadcastReceiver? = null
-    private var lastVolume = -1
+    private var musicObserver: ContentObserver? = null
+    private var ringObserver: ContentObserver? = null
+    private var lastMusic = -1
+    private var lastRing = -1
+    private var stopping = false
 
     private fun watchVolumeKey() {
-        if (volumeReceiver != null) return
+        if (musicObserver != null) return
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val handler = Handler(Looper.getMainLooper())
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: android.content.Context?, intent: Intent?) {
-                if (intent?.action != AudioManager.VOLUME_CHANGED_ACTION) return
-                val stream = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1)
-                if (stream != AudioManager.STREAM_MUSIC) return
-                val now = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_VALUE, -1)
-                if (now < 0) return
-                val was = lastVolume
-                lastVolume = now
-                if (was > 0 && now < was) stopSelf()
-            }
-        }
-        volumeReceiver = receiver
-        try {
-            registerReceiver(receiver, IntentFilter(AudioManager.VOLUME_CHANGED_ACTION))
+
+        fun read(stream: Int): Int = try {
+            am.getStreamVolume(stream)
         } catch (_: Exception) {
-            volumeReceiver = null
-            return
+            -1
         }
-        // baseline after the stream has settled, so an already-low volume or a
-        // headset that connects at start is not mistaken for a key press
-        handler.postDelayed({
-            try {
-                lastVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            } catch (_: Exception) {
+
+        musicObserver = object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                val now = read(AudioManager.STREAM_MUSIC)
+                if (now < 0) return
+                val was = lastMusic
+                lastMusic = now
+                if (was > 0 && now < was) stopFromKey()
             }
-        }, 900)
+        }
+        ringObserver = object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                val now = read(AudioManager.STREAM_RING)
+                if (now < 0) return
+                val was = lastRing
+                lastRing = now
+                if (was > 0 && now < was) stopFromKey()
+            }
+        }
+        try {
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor("volume_music"), false, musicObserver!!
+            )
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor("volume_ring"), false, ringObserver!!
+            )
+        } catch (_: Exception) {
+        }
+        // baseline once the streams have settled: an already-low volume or a
+        // headset that connects at start is not a key press
+        handler.postDelayed({
+            lastMusic = read(AudioManager.STREAM_MUSIC)
+            lastRing = read(AudioManager.STREAM_RING)
+        }, 1000)
+    }
+
+    /** Stops once, whichever stream moved first. */
+    private fun stopFromKey() {
+        if (stopping) return
+        stopping = true
+        stopSelf()
     }
 
     private fun stopWatchingVolume() {
-        val r = volumeReceiver ?: return
-        volumeReceiver = null
-        lastVolume = -1
+        val m = musicObserver
+        val r = ringObserver
+        musicObserver = null
+        ringObserver = null
+        lastMusic = -1
+        lastRing = -1
         try {
-            unregisterReceiver(r)
+            if (m != null) contentResolver.unregisterContentObserver(m)
         } catch (_: Exception) {
         }
+        try {
+            if (r != null) contentResolver.unregisterContentObserver(r)
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Holds audio focus on the media stream so the volume keys act on the adhan
+     * rather than on the ring stream on phones that route them that way.
+     */
+    private var focusRequest: AudioFocusRequest? = null
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { }
+
+    private fun holdAudioFocus() {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                val req = AudioFocusRequest
+                    .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build()
+                focusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                am.requestAudioFocus(
+                    focusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseAudioFocus() {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        try {
+            val req = focusRequest
+            if (req != null) {
+                am.abandonAudioFocusRequest(req)
+            } else {
+                am.abandonAudioFocus(focusListener)
+            }
+        } catch (_: Exception) {
+        }
+        focusRequest = null
     }
 
     private fun holdWakeLock() {
@@ -238,6 +317,7 @@ class AdhanPlaybackService : Service() {
     override fun onDestroy() {
         isPlaying = false
         stopWatchingVolume()
+        releaseAudioFocus()
         try {
             enhancer?.enabled = false
             enhancer?.release()
