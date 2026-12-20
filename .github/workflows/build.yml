@@ -158,7 +158,18 @@ jobs:
 
       - name: Run tests
         working-directory: ${{ env.PROJ }}
-        run: flutter test
+        run: |
+          # Same gate, but print why the failures failed at the end of the step,
+          # where the log viewer can actually see it.
+          set +e
+          flutter test > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          echo "flutter test exit code: $code"
+          echo "--- failing tests ---"
+          grep -E "❌|^[0-9:]+ \+[0-9]+ -[0-9]+" "$RUNNER_TEMP/test.log" | head -20
+          echo "--- failure detail ---"
+          grep -E "Expected:|Actual:|Which:|TestFailure|EXCEPTION|The following" "$RUNNER_TEMP/test.log" | head -30
+          exit $code
 
       - name: Build universal release APK
         working-directory: ${{ env.PROJ }}
