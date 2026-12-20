@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One ayah, the same one all day, with a quiet × to clear it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/a_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/sakina_widget_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/a_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/amiri"
+            android:textColor="#D2B477"
+            android:textSize="15sp"
+            android:lineSpacingExtra="3dp"
+            android:maxLines="4"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:textDirection="rtl"
+            android:text="بِسْمِ ٱللَّهِ" />
+
+        <TextView
+            android:id="@+id/a_ref"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#AFB9AE"
+            android:textSize="10sp"
+            android:gravity="center"
+            android:textDirection="rtl"
+            android:text="" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/a_close"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|end"
+        android:gravity="center"
+        android:text="×"
+        android:textColor="#6E7F73"
+        android:textSize="15sp"
+        android:contentDescription="@string/widget_clear" />
+</FrameLayout>

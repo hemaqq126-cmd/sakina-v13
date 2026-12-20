@@ -113,4 +113,13 @@ class NativeBridge {
       return false;
     }
   }
+
+  /// The ayah the home-screen widget was tapped on, as "surah:ayah", once.
+  static Future<String?> takeWidgetAyah() async {
+    try {
+      return await _ch.invokeMethod<String>('takeWidgetAyah');
+    } catch (_) {
+      return null;
+    }
+  }
 }

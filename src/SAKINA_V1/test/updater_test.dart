@@ -36,23 +36,26 @@ void main() {
   });
 
   test('the same version is not an update', () {
-    expect(Updater.isNewer('v1.4.2'), isFalse);
-    expect(Updater.isNewer('1.4.2'), isFalse);
-    expect(Updater.isNewer('v1.4.2+8'), isFalse);
-    expect(Updater.isNewer('v1.4.2+7'), isFalse);
+    final v = Updater.currentVersion;
+    expect(Updater.isNewer('v$v'), isFalse);
+    expect(Updater.isNewer(v), isFalse);
+    expect(Updater.isNewer('v$v+${Updater.currentBuild}'), isFalse);
+    expect(Updater.isNewer('v$v+${Updater.currentBuild - 1}'), isFalse);
   });
 
   test('an older tag is never offered', () {
     expect(Updater.isNewer('v1.4.1'), isFalse);
     expect(Updater.isNewer('v1.3.1+5'), isFalse);
     expect(Updater.isNewer('v0.9.9'), isFalse);
+    expect(Updater.isNewer('v0.9.9+99'), isFalse,
+        reason: 'a later build of an older version is still older');
   });
 
   test('a newer version is offered', () {
-    expect(Updater.isNewer('v1.4.3'), isTrue);
     expect(Updater.isNewer('v1.5.0'), isTrue);
     expect(Updater.isNewer('v2.0.0'), isTrue);
-    expect(Updater.isNewer('v1.4.2+9'), isTrue,
+    expect(Updater.isNewer('v${Updater.currentVersion}+${Updater.currentBuild + 1}'),
+        isTrue,
         reason: 'same version, later build');
   });
 

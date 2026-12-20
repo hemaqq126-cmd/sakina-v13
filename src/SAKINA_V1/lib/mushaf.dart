@@ -29,7 +29,16 @@ import 'share.dart';
 /// [QuranText], which reads the bundled Tanzil files.
 class MushafPage extends StatefulWidget {
   final QuranText? quran;
-  const MushafPage({super.key, required this.quran});
+
+  /// Set to a page number to jump the reader there (the home card does this
+  /// when he taps today's portion). The reader clears it after jumping.
+  final ValueNotifier<int?>? jumpPage;
+
+  /// Called with each page he lands on, so the khatma card can follow him.
+  final void Function(int page)? onPageSeen;
+
+  const MushafPage(
+      {super.key, required this.quran, this.jumpPage, this.onPageSeen});
 
   @override
   State<MushafPage> createState() => _MushafPageState();
@@ -64,7 +73,35 @@ class _MushafPageState extends State<MushafPage> {
   @override
   void initState() {
     super.initState();
+    widget.jumpPage?.addListener(_onJump);
     _load();
+  }
+
+  void _onJump() {
+    final p = widget.jumpPage?.value;
+    if (p == null) return;
+    widget.jumpPage!.value = null;
+    _goToPage(p);
+  }
+
+  void _goToPage(int page) {
+    final target = page.clamp(1, mushafPageCount);
+    setState(() {
+      _inReading = true;
+      _pageMode = true;
+      _page = target;
+    });
+    _prefs((p) {
+      p.setInt(_kPage, target);
+      p.setString(_kMode, 'page');
+    });
+    final c = _pages;
+    if (c != null && c.hasClients) {
+      c.jumpToPage(_indexOfPage(target));
+    } else {
+      _pages?.dispose();
+      setState(() => _pages = PageController(initialPage: _indexOfPage(target)));
+    }
   }
 
   Future<void> _load() async {
@@ -118,6 +155,7 @@ class _MushafPageState extends State<MushafPage> {
   void _rememberPage(int page) {
     setState(() => _page = page);
     _prefs((p) => p.setInt(_kPage, page));
+    widget.onPageSeen?.call(page);
   }
 
   Future<void> _rememberScroll(int surah, double offset) async {
@@ -178,6 +216,7 @@ class _MushafPageState extends State<MushafPage> {
 
   @override
   void dispose() {
+    widget.jumpPage?.removeListener(_onJump);
     _noticeTimer?.cancel();
     if (_surah != null && _scroll.hasClients) {
       _rememberScroll(_surah!, _scroll.offset);

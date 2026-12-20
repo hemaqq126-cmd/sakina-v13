@@ -24,6 +24,10 @@ import org.json.JSONObject
 class MainActivity : FlutterActivity() {
 
     private val channelName = "sakina/native"
+    companion object {
+        /** Set when the home-screen ayah widget is tapped, read by Flutter once. */
+        var pendingAyah: String? = null
+    }
     private var pendingLocation: MethodChannel.Result? = null
     private var soundPool: SoundPool? = null
     private var tapId = 0
@@ -72,6 +76,11 @@ class MainActivity : FlutterActivity() {
                         playTap()
                         result.success(null)
                     }
+                    "takeWidgetAyah" -> {
+                        val a = pendingAyah
+                        pendingAyah = null
+                        result.success(a)
+                    }
                     "canInstallPackages" -> result.success(canInstallPackages())
                     "openInstallSettings" -> {
                         openInstallSettings()
@@ -88,6 +97,33 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        handleWidgetIntent(intent)
+        try {
+            AyahWidgetProvider.refresh(this)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    /// The ayah widget opens the mushaf at its ayah: the tap carries the
+    /// reference, Flutter picks it up on the next frame.
+    private fun handleWidgetIntent(intent: Intent?) {
+        val s = intent?.getIntExtra("surah", 0) ?: 0
+        val a = intent?.getIntExtra("ayah", 0) ?: 0
+        if (s in 1..114 && a >= 1) {
+            pendingAyah = "$s:$a"
+            intent?.removeExtra("surah")
+            intent?.removeExtra("ayah")
+        }
     }
 
     // ---------------------------------------------------------------- updater

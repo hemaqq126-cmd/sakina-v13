@@ -7,9 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ayat_data.dart';
 import 'cities.dart';
+import 'khatma.dart';
 import 'daily.dart';
 import 'more_pages.dart';
 import 'mushaf.dart';
+import 'mushaf_pages.dart';
+import 'pagination.dart';
 import 'native_bridge.dart';
 import 'prayer_home.dart';
 import 'prayer_times.dart';
@@ -80,7 +83,9 @@ class _SakinaShellState extends State<SakinaShell>
   Timer? _updateTimer;
   QuranText? quran;
   Ayah? dailyAyah;
-  int wirdTarget = 100;
+  DateTime khatmaStart = DateTime.now();
+  int khatmaLastPage = 0;
+  final ValueNotifier<int?> mushafJump = ValueNotifier<int?>(null);
   Map<String, int> days = <String, int>{};
   Map<String, int> adhkarDone = <String, int>{};
   String adhkarDay = '';
@@ -115,6 +120,7 @@ class _SakinaShellState extends State<SakinaShell>
     _updateTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) _checkUpdate();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkWidgetAyah());
   }
 
   @override
@@ -122,6 +128,7 @@ class _SakinaShellState extends State<SakinaShell>
     WidgetsBinding.instance.removeObserver(this);
     _updateTimer?.cancel();
     _flashTimer?.cancel();
+    mushafJump.dispose();
     ambience.dispose();
     pulse.dispose();
     super.dispose();
@@ -131,6 +138,7 @@ class _SakinaShellState extends State<SakinaShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshPrayerState();
+      _checkWidgetAyah();
     } else if (state == AppLifecycleState.paused) {
       _pushWidget();
     }
@@ -173,7 +181,12 @@ class _SakinaShellState extends State<SakinaShell>
         if (carried > 0) days[_todayKey] = carried;
       }
       today = days[_todayKey] ?? 0;
-      wirdTarget = p.getInt('wird_target') ?? 100;
+      final ks = p.getString('khatma_start');
+      khatmaStart = ks == null
+          ? DateTime.now()
+          : (DateTime.tryParse(ks) ?? DateTime.now());
+      khatmaLastPage =
+          (p.getInt('khatma_last_page') ?? 0).clamp(0, Khatma.totalPages);
       adhkarDay = p.getString('adhkar_day') ?? '';
       adhkarDone = adhkarDay == _todayKey
           ? decodeDays(p.getString('adhkar_json'))
@@ -198,7 +211,8 @@ class _SakinaShellState extends State<SakinaShell>
     await p.setString('day_key', _todayKey);
     await p.setInt(_todayKey, today);
     await p.setString('days_json', encodeDays(days));
-    await p.setInt('wird_target', wirdTarget);
+    await p.setString('khatma_start', khatmaStart.toIso8601String());
+    await p.setInt('khatma_last_page', khatmaLastPage);
     await p.setString('adhkar_day', _todayKey);
     await p.setString('adhkar_json', encodeDays(adhkarDone));
   }
@@ -401,6 +415,58 @@ class _SakinaShellState extends State<SakinaShell>
     }
   }
 
+  /// If the home-screen ayah widget was tapped, open the mushaf on that ayah.
+  Future<void> _checkWidgetAyah() async {
+    final ref = await NativeBridge.takeWidgetAyah();
+    if (ref == null || !mounted) return;
+    final parts = ref.split(':');
+    if (parts.length != 2) return;
+    final s = int.tryParse(parts[0]);
+    final a = int.tryParse(parts[1]);
+    if (s == null || a == null) return;
+    _openMushafAt(pageOfAyah(s, a));
+  }
+
+  void _openMushafAt(int page) {
+    setState(() => tab = 3);
+    mushafJump.value = page;
+  }
+
+  Future<void> _newKhatma() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF0D211A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('ختمة جديدة',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: gold, fontSize: 18)),
+        content: const Text(
+            'هيبدأ العدّ من النهاردة، و٦٠٤ صفحة على ٣٠ يوم. اللي قرأته قبل كده مش هيتحسب.',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: ivory, fontSize: 14, height: 1.7)),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: const Text('بعدين', style: TextStyle(color: muted))),
+          FilledButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold,
+                  foregroundColor: const Color(0xFF07130F)),
+              child: const Text('ابدأ')),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    setState(() {
+      khatmaStart = DateTime.now();
+      khatmaLastPage = 0;
+    });
+    await _save();
+    if (mounted) _snack('ختمة جديدة، من النهاردة.');
+  }
+
   void _snack(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -552,15 +618,25 @@ class _SakinaShellState extends State<SakinaShell>
           await _refreshPrayerState();
         },
         onTestAdhan: () => NativeBridge.playAdhanNow(),
-        wirdCard: WirdCard(
-          today: today,
-          target: wirdTarget,
-          missed: Daily.missedYesterday(days, DateTime.now(), wirdTarget),
+        wirdCard: KhatmaCard(
+          portion: Khatma.portion(
+              start: khatmaStart,
+              now: DateTime.now(),
+              lastPage: khatmaLastPage),
+          onTap: () {
+            final k = Khatma.portion(
+                start: khatmaStart,
+                now: DateTime.now(),
+                lastPage: khatmaLastPage);
+            _openMushafAt(k.startPage);
+          },
         ),
         ayahCard: dailyAyah == null ? null : AyahCard(ayah: dailyAyah!),
       ),
       _TasbeehPage(
         count: count,
+        today: today,
+        total: total,
         flash: roundFlash,
         dhikr: dhikrItems[selectedDhikr],
         pulse: pulse,
@@ -573,7 +649,16 @@ class _SakinaShellState extends State<SakinaShell>
         onCount: _countAdhkar,
         onReset: _resetAdhkar,
       ),
-      MushafPage(quran: quran),
+      MushafPage(
+        quran: quran,
+        jumpPage: mushafJump,
+        onPageSeen: (page) {
+          if (page > khatmaLastPage) {
+            setState(() => khatmaLastPage = page);
+            _save();
+          }
+        },
+      ),
       _SettingsPage(
         haptics: haptics,
         onHaptics: (v) {
@@ -599,6 +684,7 @@ class _SakinaShellState extends State<SakinaShell>
         onTestAdhan: () => NativeBridge.playAdhanNow(),
         onLocate: _locateFromButton,
         onCheckUpdate: () => _checkUpdate(manual: true),
+        onNewKhatma: _newKhatma,
       ),
     ];
     return Scaffold(
@@ -691,12 +777,15 @@ class PageFrame extends StatelessWidget {
 
 class _TasbeehPage extends StatelessWidget {
   final int count;
+  final int today, total;
   final bool flash;
   final Dhikr dhikr;
   final AnimationController pulse;
   final VoidCallback onTap, onReset, onChoose;
   const _TasbeehPage(
       {required this.count,
+      required this.today,
+      required this.total,
       required this.flash,
       required this.dhikr,
       required this.pulse,
@@ -771,7 +860,15 @@ class _TasbeehPage extends StatelessWidget {
                   );
                 }),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
+              Row(
+                children: <Widget>[
+                  Expanded(child: _counterMetric('ذكر اليوم', arDigits(today))),
+                  Container(width: 1, height: 26, color: gold.withOpacity(.14)),
+                  Expanded(child: _counterMetric('الإجمالي', arDigits(total))),
+                ],
+              ),
+              const SizedBox(height: 2),
               TextButton.icon(
                   onPressed: onReset,
                   icon: const Icon(Icons.refresh, size: 18),
@@ -782,6 +879,18 @@ class _TasbeehPage extends StatelessWidget {
         }),
       );
 }
+
+/// One quiet number on the tasbih screen: what he has said today, and in all.
+Widget _counterMetric(String label, String value) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(value,
+            style: const TextStyle(
+                color: gold, fontSize: 20, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(color: muted, fontSize: 11)),
+      ],
+    );
 
 /// The masbaha itself. Not a ring of dots: each bead is drawn as a lit sphere —
 /// a contact shadow under it, a body gradient with the light coming from the
@@ -968,7 +1077,7 @@ class _SettingsPage extends StatelessWidget {
   final ValueChanged<bool> onHaptics, onSound, onAdhan;
   final String placeLabel;
   final VoidCallback onPickPlace, onFixPermission, onTestAdhan, onLocate;
-  final VoidCallback onCheckUpdate;
+  final VoidCallback onCheckUpdate, onNewKhatma;
   const _SettingsPage({
     required this.haptics,
     required this.onHaptics,
@@ -983,6 +1092,7 @@ class _SettingsPage extends StatelessWidget {
     required this.onTestAdhan,
     required this.onLocate,
     required this.onCheckUpdate,
+    required this.onNewKhatma,
   });
   @override
   Widget build(BuildContext context) => PageFrame(
@@ -1085,6 +1195,13 @@ class _SettingsPage extends StatelessWidget {
               subtitle: Text(
                   'رفيق بسيط لذكر الله ومواقيت الصلاة والمصحف. من غير حساب ومن غير إعلانات، وكل حاجة بتشتغل من غير نت — التلاوة والتحديث بس هما اللي بيحتاجوا إنترنت.',
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
+          ListTile(
+              leading: const Icon(Icons.restart_alt_rounded, color: gold),
+              title: const Text('ابدأ ختمة جديدة',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('٦٠٤ صفحة على ٣٠ يوم، من النهاردة',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: onNewKhatma),
           ListTile(
               leading: const Icon(Icons.system_update_alt_rounded, color: gold),
               title: const Text('تحقق من التحديث',

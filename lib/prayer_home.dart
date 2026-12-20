@@ -163,14 +163,6 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
               widget.wirdCard!,
             ],
             const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(child: _metric('ذكر اليوم', '${widget.today}')),
-                const SizedBox(width: 12),
-                Expanded(child: _metric('الإجمالي', '${widget.total}')),
-              ],
-            ),
-            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -297,24 +289,6 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
       ],
     );
   }
-
-  Widget _metric(String label, String value) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.035),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: gold.withOpacity(.20)),
-        ),
-        child: Column(
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    color: gold, fontSize: 26, fontWeight: FontWeight.w300)),
-            const SizedBox(height: 3),
-            Text(label, style: const TextStyle(color: muted, fontSize: 12)),
-          ],
-        ),
-      );
 
   Widget _adhanStrip() => Container(
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),

@@ -4,60 +4,116 @@ import 'package:flutter/material.dart';
 
 import 'adhkar_data.dart';
 import 'ayat_data.dart';
-import 'daily.dart';
-import 'main.dart' show ink, emerald, gold, ivory, muted;
+import 'khatma.dart';
+import 'main.dart' show ink, gold, ivory, muted;
+import 'mushaf_pages.dart' show arDigits;
 
-/// The wird: today's dhikr against the daily target, and what he missed
-/// yesterday, quietly. No badge, no pop-up.
-class WirdCard extends StatelessWidget {
-  final int today, target, missed;
-  const WirdCard(
-      {super.key,
-      required this.today,
-      required this.target,
-      required this.missed});
+/// Today's share of the khatma: how many pages, which pages, and how far along
+/// he is. Tapping it opens the mushaf at the first page of the portion.
+class KhatmaCard extends StatelessWidget {
+  final KhatmaPortion portion;
+  final VoidCallback onTap;
+  const KhatmaCard({super.key, required this.portion, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final p = target <= 0 ? 0.0 : (today / target).clamp(0.0, 1.0);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.03),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: gold.withOpacity(.18)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.spa_outlined, color: gold, size: 16),
-              const SizedBox(width: 8),
-              const Text('وِرد اليوم',
-                  style: TextStyle(color: ivory, fontSize: 13)),
-              const Spacer(),
-              Text('$today / $target',
-                  style: const TextStyle(
-                      color: gold, fontSize: 14, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: p,
-              minHeight: 5,
-              backgroundColor: Colors.white.withOpacity(.06),
-              valueColor: AlwaysStoppedAnimation<Color>(gold.withOpacity(.8)),
+    final p = portion;
+    final done = p.finished;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(.03),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: gold.withOpacity(.18)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(Icons.auto_stories_outlined, color: gold, size: 16),
+                const SizedBox(width: 8),
+                const Text('وِرد اليوم',
+                    style: TextStyle(color: ivory, fontSize: 13)),
+                const Spacer(),
+                Text('يوم ${arDigits(p.dayIndex + 1)} من ٣٠',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+              ],
             ),
-          ),
-          if (missed > 0) ...[
             const SizedBox(height: 8),
-            Text('فاتك أمس $missed، تقدر تقضيه النهارده',
-                style: const TextStyle(color: muted, fontSize: 11)),
+            Text(
+              done
+                  ? 'خلّصت الختمة، تقبّل الله'
+                  : 'وردك النهاردة: ${arDigits(p.pages)} صفحة — من صفحة '
+                      '${arDigits(p.startPage)} لـ ${arDigits(p.endPage)}',
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  color: ivory,
+                  fontSize: 15,
+                  height: 1.6),
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: p.dayProgress,
+                minHeight: 5,
+                backgroundColor: Colors.white.withOpacity(.06),
+                valueColor: AlwaysStoppedAnimation<Color>(gold.withOpacity(.85)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                const Text('الختمة',
+                    style: TextStyle(color: muted, fontSize: 11)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: p.overall,
+                      minHeight: 3,
+                      backgroundColor: Colors.white.withOpacity(.05),
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(gold.withOpacity(.45)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('${arDigits(p.readPages)} من ٦٠٤',
+                    style: const TextStyle(color: gold, fontSize: 11)),
+              ],
+            ),
+            if (p.behind > 0 && !done) ...[
+              const SizedBox(height: 8),
+              Text(
+                  'متأخر ${arDigits(p.behind)} صفحة — ضمّيتهم على ورد النهاردة '
+                  'علشان تخلص في ٣٠ يوم',
+                  style: const TextStyle(color: muted, fontSize: 11, height: 1.6)),
+            ],
+            if (p.overdue && !done) ...[
+              const SizedBox(height: 8),
+              const Text('الـ٣٠ يوم خلصوا — ابدأ ختمة جديدة من الإعدادات',
+                  style: TextStyle(color: muted, fontSize: 11)),
+            ],
+            if (!done) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: <Widget>[
+                  const Text('افتح المصحف على وردك',
+                      style: TextStyle(color: gold, fontSize: 11)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_left, color: gold.withOpacity(.8), size: 14),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

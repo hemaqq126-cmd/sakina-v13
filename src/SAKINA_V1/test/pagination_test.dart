@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakina/ayat_data.dart';
 import 'package:sakina/mushaf_pages.dart';
 import 'package:sakina/pagination.dart';
 import 'package:sakina/quran.dart';
