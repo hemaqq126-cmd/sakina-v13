@@ -173,7 +173,8 @@ jobs:
           APK="$PROJ/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
           BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
           echo "build-tools: $BT"
-          "$BT/aapt2" dump badging "$APK" | head -2
+          "$BT/aapt2" dump badging "$APK" | head -1
+          "$BT/aapt2" dump badging "$APK" | grep -E "application-label|application-icon|launchable-activity" | head -8
           "$BT/apksigner" verify --print-certs "$APK" | head -6
 
       - name: Collect APKs
