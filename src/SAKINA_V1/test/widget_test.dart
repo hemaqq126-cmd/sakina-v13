@@ -10,6 +10,8 @@ void main() {
 
   testWidgets('SAKINA opens its Arabic home screen', (tester) async {
     await tester.pumpWidget(const SakinaApp());
+    // the launch splash holds for 1.5s, then hands over to the app
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump(const Duration(milliseconds: 60));
     expect(find.text('ذكر'), findsOneWidget);
     expect(find.text('الصلاة الجاية'), findsOneWidget);
@@ -18,6 +20,8 @@ void main() {
 
   testWidgets('home shows the next prayer and the five times', (tester) async {
     await tester.pumpWidget(const SakinaApp());
+    // the launch splash holds for 1.5s, then hands over to the app
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump(const Duration(milliseconds: 60));
     expect(find.text('الصلاة الجاية'), findsOneWidget);
     expect(find.text('وِرد اليوم'), findsOneWidget);
@@ -29,6 +33,8 @@ void main() {
 
   testWidgets('tasbeeh counter increments on touch', (tester) async {
     await tester.pumpWidget(const SakinaApp());
+    // the launch splash holds for 1.5s, then hands over to the app
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(find.text('السبحة').last);
     await tester.pump(const Duration(milliseconds: 60));

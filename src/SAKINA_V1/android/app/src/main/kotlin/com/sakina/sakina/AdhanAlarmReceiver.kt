@@ -13,6 +13,8 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val service = Intent(context, AdhanPlaybackService::class.java).apply {
             putExtra("label", intent.getStringExtra("label") ?: "")
+            putExtra("line", intent.getStringExtra("line") ?: "")
+            putExtra("note", intent.getStringExtra("note") ?: "")
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

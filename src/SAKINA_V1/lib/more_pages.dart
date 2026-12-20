@@ -148,7 +148,7 @@ class AyahCard extends StatelessWidget {
             Text(
               ayah.reference,
               textAlign: TextAlign.center,
-              style: TextStyle(color: gold.withOpacity(.8), fontSize: 11),
+              style: TextStyle(color: muted, fontSize: 11),
             ),
           ],
         ),

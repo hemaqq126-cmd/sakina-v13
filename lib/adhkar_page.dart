@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_data.dart';
-import 'main.dart' show muted;
+import 'main.dart' show muted, ink;
 import 'mushaf_pages.dart' show arDigits;
 import 'mushaf_sheet.dart' show MushafPalette, MushafTheme;
 
@@ -258,7 +258,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                 fontFamily: 'Amiri',
                 fontSize: 13,
                 height: 1.2,
-                color: on ? p.gold : p.ink.withOpacity(.6))),
+                color: on ? p.gold : ink)),
       ),
     );
   }
@@ -333,7 +333,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
         const SizedBox(height: 2),
         Text(label,
             textDirection: TextDirection.rtl,
-            style: TextStyle(color: p.ink.withOpacity(.55), fontSize: 11)),
+            style: TextStyle(color: muted, fontSize: 11)),
       ],
     );
   }
@@ -371,7 +371,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                     style: TextStyle(color: p.gold, fontSize: 26, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text('دوس',
-                    style: TextStyle(color: p.ink.withOpacity(.45), fontSize: 11)),
+                    style: TextStyle(color: muted, fontSize: 11)),
               ],
             ),
           ],
@@ -383,7 +383,8 @@ class _AdhkarPageState extends State<AdhkarPage> {
   Widget _nav(MushafPalette p) {
     final atStart = _index == 0;
     final atEnd = _index >= _items.length - 1;
-    final muted = p.ink.withOpacity(.3);
+    // disabled arrows read as grey, not as pale green text
+    const disabled = Color(0xFF9AA79F);
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
       child: Row(
@@ -391,18 +392,18 @@ class _AdhkarPageState extends State<AdhkarPage> {
         children: <Widget>[
           TextButton.icon(
             onPressed: atStart ? null : () => _go(-1),
-            icon: Icon(Icons.chevron_right, color: atStart ? muted : p.gold, size: 18),
+            icon: Icon(Icons.chevron_right, color: atStart ? disabled : p.gold, size: 18),
             label: Text('السابق',
-                style: TextStyle(color: atStart ? muted : p.gold, fontSize: 13)),
+                style: TextStyle(color: atStart ? disabled : p.gold, fontSize: 13)),
           ),
           Text('${arDigits(_index + 1)} / ${arDigits(_items.length)}',
               textDirection: TextDirection.ltr,
-              style: TextStyle(color: p.ink.withOpacity(.5), fontSize: 12)),
+              style: TextStyle(color: muted, fontSize: 12)),
           TextButton.icon(
             onPressed: atEnd ? null : () => _go(1),
-            icon: Icon(Icons.chevron_left, color: atEnd ? muted : p.gold, size: 18),
+            icon: Icon(Icons.chevron_left, color: atEnd ? disabled : p.gold, size: 18),
             label: Text('التالي',
-                style: TextStyle(color: atEnd ? muted : p.gold, fontSize: 13)),
+                style: TextStyle(color: atEnd ? disabled : p.gold, fontSize: 13)),
           ),
         ],
       ),

@@ -39,11 +39,15 @@ class NativeBridge {
 
   /// Schedules the adhan. [millis] are epoch milliseconds, [labels] the prayer
   /// names, index for index.
-  static Future<void> scheduleAdhan(List<int> millis, List<String> labels) async {
+  static Future<void> scheduleAdhan(List<int> millis, List<String> labels,
+      {List<String> lines = const <String>[],
+      List<String> notes = const <String>[]}) async {
     try {
       await _ch.invokeMethod<void>('scheduleAdhan', <String, dynamic>{
         'at': millis,
         'labels': labels,
+        'lines': lines,
+        'notes': notes,
       });
     } catch (_) {}
   }

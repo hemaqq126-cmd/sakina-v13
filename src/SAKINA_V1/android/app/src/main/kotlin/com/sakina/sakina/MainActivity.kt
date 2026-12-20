@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
+import android.view.KeyEvent
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -51,7 +52,9 @@ class MainActivity : FlutterActivity() {
                     "scheduleAdhan" -> {
                         val at = call.argument<List<Number>>("at") ?: emptyList()
                         val labels = call.argument<List<String>>("labels") ?: emptyList()
-                        schedule(at.map { it.toLong() }, labels)
+                        val lines = call.argument<List<String>>("lines") ?: emptyList()
+                        val notes = call.argument<List<String>>("notes") ?: emptyList()
+                        schedule(at.map { it.toLong() }, labels, lines, notes)
                         result.success(null)
                     }
                     "cancelAdhan" -> {
@@ -97,6 +100,29 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Volume-down stops the adhan while it is playing and this screen is in
+     * front: the key is consumed, so the ring and media volume do not move.
+     * Volume-up is untouched, and both keys go back to normal the moment the
+     * adhan stops (the flag lives on the service) or he leaves this screen
+     * (only a focused activity sees the key at all).
+     *
+     * What an app cannot do: intercept the key while the phone is locked or
+     * another app is in front. There the notification's «إيقاف» action is the
+     * way to stop the adhan.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN &&
+            AdhanPlaybackService.isPlaying
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                stopService(Intent(this, AdhanPlaybackService::class.java))
+            }
+            return true // swallow press and release: no volume change
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -309,9 +335,11 @@ class MainActivity : FlutterActivity() {
 
     // ---------------------------------------------------------------- alarms
 
-    private fun pendingIntent(at: Long, label: String): PendingIntent {
+    private fun pendingIntent(at: Long, label: String, line: String, note: String): PendingIntent {
         val intent = Intent(this, AdhanAlarmReceiver::class.java).apply {
             putExtra("label", label)
+            putExtra("line", line)
+            putExtra("note", note)
             data = Uri.parse("sakina://adhan/$at")
         }
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
@@ -322,7 +350,12 @@ class MainActivity : FlutterActivity() {
         return PendingIntent.getBroadcast(this, code, intent, flags)
     }
 
-    private fun schedule(times: List<Long>, labels: List<String>) {
+    private fun schedule(
+        times: List<Long>,
+        labels: List<String>,
+        lines: List<String> = emptyList(),
+        notes: List<String> = emptyList()
+    ) {
         val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val now = System.currentTimeMillis()
 
@@ -330,7 +363,13 @@ class MainActivity : FlutterActivity() {
         val store = JSONArray()
         for (i in times.indices) {
             if (times[i] <= now) continue
-            store.put(JSONObject().put("at", times[i]).put("label", labels.getOrNull(i) ?: ""))
+            store.put(
+                JSONObject()
+                    .put("at", times[i])
+                    .put("label", labels.getOrNull(i) ?: "")
+                    .put("line", lines.getOrNull(i) ?: "")
+                    .put("note", notes.getOrNull(i) ?: "")
+            )
         }
         getSharedPreferences("sakina_alarms", MODE_PRIVATE)
             .edit().putString("list", store.toString()).apply()
@@ -344,8 +383,10 @@ class MainActivity : FlutterActivity() {
             val o = store.optJSONObject(i) ?: continue
             val at = o.optLong("at")
             val label = o.optString("label")
+            val line = o.optString("line")
+            val note = o.optString("note")
             if (at <= System.currentTimeMillis()) continue
-            val pi = pendingIntent(at, label)
+            val pi = pendingIntent(at, label, line, note)
             try {
                 if (exact) {
                     am.setAlarmClock(AlarmManager.AlarmClockInfo(at, pi), pi)

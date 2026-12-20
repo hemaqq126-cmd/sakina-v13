@@ -21,6 +21,14 @@ class AdhanPlaybackService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.sakina.sakina.STOP_ADHAN"
+
+        /**
+         * True while the recording is actually running. The adhan screen reads
+         * it to decide whether the volume-down key means "stop the adhan".
+         */
+        @Volatile
+        var isPlaying: Boolean = false
+            private set
         private const val CHANNEL_ID = "adhan"
         private const val NOTIF_ID = 7301
         private const val ASSET = "adhan.ogg"
@@ -43,8 +51,11 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         val label = intent?.getStringExtra("label").orEmpty()
+        val line = intent?.getStringExtra("line").orEmpty()
+        val note = intent?.getStringExtra("note").orEmpty()
         val title = if (label.isEmpty()) "الأذان" else "أذان $label"
-        startForeground(NOTIF_ID, buildNotification(title))
+        startForeground(NOTIF_ID, buildNotification(title, line, note))
+        isPlaying = true
         play()
         return START_NOT_STICKY
     }
@@ -120,7 +131,7 @@ class AdhanPlaybackService : Service() {
         nm.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(title: String): Notification {
+    private fun buildNotification(title: String, line: String, note: String): Notification {
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -141,17 +152,25 @@ class AdhanPlaybackService : Service() {
             Notification.Builder(this, CHANNEL_ID)
         else
             Notification.Builder(this)
+        // First line: the prayer and its time. Under it: the reminder Flutter
+        // passed in, taken from the bundled adhkar data with its own reference.
+        // Nothing is written here by hand.
+        val first = if (line.isEmpty()) title else line
+        val big = if (note.isEmpty()) first else first + "\n" + note
         return builder
             .setContentTitle(title)
-            .setContentText("الله أكبر… حي على الصلاة")
+            .setContentText(first)
+            .setStyle(Notification.BigTextStyle().bigText(big))
             .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "إيقاف", stop).build())
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .build()
     }
 
     override fun onDestroy() {
+        isPlaying = false
         try {
             enhancer?.enabled = false
             enhancer?.release()

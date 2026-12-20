@@ -398,7 +398,7 @@ class _MushafPageState extends State<MushafPage> {
             fontFamily: 'Amiri',
             fontSize: 15,
             height: 1.2,
-            color: on ? pal.gold : pal.ink.withOpacity(.55),
+            color: on ? pal.gold : muted,
           ),
         ),
       ),
@@ -484,7 +484,7 @@ class _MushafPageState extends State<MushafPage> {
                       style: TextStyle(
                           color: _player.error != null
                               ? const Color(0xFFE0A37A)
-                              : pal.ink.withOpacity(.6),
+                              : muted,
                           fontSize: 11),
                     ),
                   ],
@@ -503,7 +503,7 @@ class _MushafPageState extends State<MushafPage> {
               IconButton(
                 onPressed: () => _player.stop(),
                 icon: Icon(Icons.close_rounded,
-                    color: pal.ink.withOpacity(.55), size: 18),
+                    color: muted, size: 18),
               ),
             ],
           ),

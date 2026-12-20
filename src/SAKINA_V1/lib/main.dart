@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'adhkar_data.dart' show morningAdhkar;
 import 'adhkar_page.dart';
 import 'ayat_data.dart';
 import 'cities.dart';
@@ -28,7 +29,7 @@ const deep = Color(0xFFFFFFFF); // page
 const emerald = Color(0xFF17603E); // accent green
 const gold = Color(0xFF17603E); // structural accent, no longer gold
 const ivory = Color(0xFF14261C); // light-theme text
-const muted = Color(0xFF6E8378); // secondary text
+const muted = Color(0xFF4E6157); // secondary text, dark enough on white
 const hairline = Color(0xFFE1E8E2); // card borders
 const paperAlt = Color(0xFFFAFAF7); // cards sitting on white
 
@@ -60,8 +61,29 @@ class SakinaApp extends StatelessWidget {
           useMaterial3: true,
           fontFamily: 'sans-serif',
         ),
-        home: const SakinaShell(),
+        home: const SplashThen(SakinaShell.new),
       );
+}
+
+/// The reminder under the adhan notification, taken word for word from the
+/// bundled adhkar data: the hadith about sitting in dhikr after the prayer,
+/// with the reference the data gives it. Nothing here is written by hand, and
+/// if the bundle ever loses that entry the line simply goes away.
+String adhanReminder() {
+  const src = '';
+  for (final item in morningAdhkar) {
+    if (item.source.contains('لأن أقعد مع قوم يذكرون')) {
+      final open = item.source.indexOf('((');
+      final close = item.source.indexOf(')).');
+      if (open >= 0 && close > open) {
+        final hadith = item.source.substring(open + 2, close).trim();
+        final tail = item.source.substring(close + 3).trim();
+        final ref = tail.split('،').take(2).join('،').replaceAll('.', '').trim();
+        return '$hadith — $ref';
+      }
+    }
+  }
+  return src;
 }
 
 class Dhikr {
@@ -80,6 +102,69 @@ const dhikrItems = <Dhikr>[
   Dhikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'تفويض الأمر والاستعانة بالله',
       'متفق عليه: كنز من كنوز الجنة', 100),
 ];
+
+/// The launch screen: white, the wordmark and the one line, then the app.
+/// It lives inside the running app, so returning from the background never
+/// replays it; only a cold start does.
+class SplashThen extends StatefulWidget {
+  final Widget Function() build;
+  const SplashThen(this.build, {super.key});
+  @override
+  State<SplashThen> createState() => _SplashThenState();
+}
+
+class _SplashThenState extends State<SplashThen> {
+  bool _done = false;
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _done = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      child: _done ? widget.build() : const _Splash(),
+    );
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text('ذكر',
+              style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 92,
+                  height: 1.0,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF17603E))),
+          SizedBox(height: 14),
+          Text('تسبيح وأذكار ومصحف كامل',
+              style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 20,
+                  color: Color(0xFF14261C))),
+          SizedBox(height: 6),
+          Text('من غير نت ومن غير إعلانات',
+              style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 15,
+                  color: Color(0xFF4E6157))),
+        ],
+      ),
+    );
+  }
+}
 
 class SakinaShell extends StatefulWidget {
   const SakinaShell({super.key});
@@ -296,6 +381,9 @@ class _SakinaShellState extends State<SakinaShell>
     final now = DateTime.now();
     final at = <int>[];
     final labels = <String>[];
+    final lines = <String>[];
+    final notes = <String>[];
+    final reminder = adhanReminder();
     for (var d = 0; d < 10; d++) {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
       final t = _computeFor(place, day);
@@ -303,10 +391,12 @@ class _SakinaShellState extends State<SakinaShell>
         if (entry.time.isAfter(now.add(const Duration(seconds: 20)))) {
           at.add(entry.time.millisecondsSinceEpoch);
           labels.add(entry.name);
+          lines.add('${entry.name} ${entry.clock}');
+          notes.add(reminder);
         }
       }
     }
-    await NativeBridge.scheduleAdhan(at, labels);
+    await NativeBridge.scheduleAdhan(at, labels, lines: lines, notes: notes);
   }
 
 
