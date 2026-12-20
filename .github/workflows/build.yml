@@ -151,10 +151,9 @@ jobs:
           flutter analyze --no-fatal-infos > "$RUNNER_TEMP/analyze.log" 2>&1
           code=$?
           echo "flutter analyze exit code: $code"
-          echo "--- warnings and errors ---"
-          grep -E "warning •|error •" "$RUNNER_TEMP/analyze.log" || echo "(none)"
-          echo "--- tail ---"
-          tail -4 "$RUNNER_TEMP/analyze.log"
+          echo "issues: $(tail -1 "$RUNNER_TEMP/analyze.log")"
+          echo "--- these are the lines that fail the gate ---"
+          grep -E "warning •|error •" "$RUNNER_TEMP/analyze.log" || echo "(none: only infos)"
           exit $code
 
       - name: Run tests
