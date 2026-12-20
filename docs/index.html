@@ -13,45 +13,33 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#0D211A">
+  <meta name="theme-color" content="#17603E">
   <link rel="icon" href="favicon.png">
   <style>
-    :root {
-      --bg:#07130F; --deep:#0D211A; --gold:#D2B477; --ivory:#F1E8D5;
-      --muted:#AFB9AE; --line:rgba(210,180,119,.12); --hair:rgba(210,180,119,.30);
-    }
+    :root { --green:#17603E; --ink:#14261C; --muted:#6E8378; --line:#E1E8E2; }
     * { box-sizing:border-box; }
     body {
-      margin:0; background:var(--bg); color:var(--ivory);
+      margin:0; background:#FFFFFF; color:var(--ink);
       font-family:"Amiri","Segoe UI",Tahoma,sans-serif;
       display:flex; min-height:100vh; align-items:center; justify-content:center;
       padding:32px 20px;
-      background-image:radial-gradient(120% 70% at 50% 0%, #0F2A21 0%, var(--bg) 62%);
     }
     main { width:100%; max-width:520px; text-align:center; }
-    .icon {
-      width:88px; height:88px; border-radius:22px;
-      border:1px solid var(--hair); background:var(--deep);
-    }
     .mark {
-      font-size:104px; line-height:1; color:var(--gold); font-weight:700; margin:18px 0 0;
+      font-size:104px; line-height:1; color:var(--green); font-weight:700; margin:0;
     }
-    .sub { font-size:20px; margin:14px 0 0; color:var(--ivory); }
+    .sub { font-size:20px; margin:14px 0 0; color:var(--ink); }
     .note { font-size:15px; margin:8px 0 0; color:var(--muted); }
     .rule { height:1px; background:var(--line); margin:30px 0; border:0; }
     a.get {
-      display:block; background:var(--gold); color:var(--bg); text-decoration:none;
+      display:block; background:var(--green); color:#fff; text-decoration:none;
       font-size:19px; font-weight:700; padding:17px 20px; border-radius:14px;
     }
     ul { list-style:none; padding:0; margin:26px 0 0; text-align:right; }
-    li {
-      font-size:15px; color:var(--ivory); padding:9px 0;
-      border-bottom:1px solid var(--line);
-    }
+    li { font-size:15px; color:var(--ink); padding:9px 0; border-bottom:1px solid var(--line); }
     li:last-child { border-bottom:0; }
-    li::before { content:"◆"; color:var(--gold); font-size:9px; margin-inline-end:8px; vertical-align:2px; }
     .fine { font-size:12px; color:var(--muted); margin-top:26px; line-height:1.9; }
-    .fine a { color:var(--gold); }
+    .icon { width:88px; height:88px; border-radius:22px; border:1px solid var(--line); }
   </style>
 </head>
 <body>
