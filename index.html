@@ -1,214 +1,69 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سبحة — تسبيح وأذكار ومصحف كامل</title>
-<meta name="description" content="سبحة: تطبيق تسبيح وأذكار ومواقيت صلاة ومصحف كامل، بيشتغل من غير نت ولا إعلانات.">
-<meta name="theme-color" content="#0B1D16">
-<link rel="canonical" href="https://hemaqq126-cmd.github.io/sakina-v13/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="سبحة">
-<meta property="og:title" content="سبحة — تسبيح وأذكار ومصحف كامل">
-<meta property="og:description" content="بيشتغل من غير نت ولا إعلانات. مصحف كامل، أذكار، ومواقيت الصلاة.">
-<meta property="og:url" content="https://hemaqq126-cmd.github.io/sakina-v13/">
-<meta property="og:locale" content="ar_AR">
-<meta property="og:image" content="https://hemaqq126-cmd.github.io/sakina-v13/og-image.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="سبحة — شاشة السبحة بعدادها">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="سبحة — تسبيح وأذكار ومصحف كامل">
-<meta name="twitter:description" content="بيشتغل من غير نت ولا إعلانات. مصحف كامل، أذكار، ومواقيت الصلاة.">
-<meta name="twitter:image" content="https://hemaqq126-cmd.github.io/sakina-v13/og-image.png">
-<style>
-  @font-face {
-    font-family: "Amiri";
-    src: url("assets/fonts/Amiri-Regular.ttf") format("truetype");
-    font-weight: 400;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Amiri";
-    src: url("assets/fonts/Amiri-Bold.ttf") format("truetype");
-    font-weight: 700;
-    font-display: swap;
-  }
-
-  :root {
-    --green: #0B1D16;
-    --green-soft: #10291F;
-    --gold: #D2B477;
-    --gold-soft: #E8D6A8;
-    --cream: #F1E8D5;
-    --muted: #AFC0B4;
-    --line: rgba(210, 180, 119, 0.28);
-  }
-
-  * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--green);
-  }
-
-  body {
-    min-height: 100vh;
-    color: var(--cream);
-    font-family: "Amiri", "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.75;
-    text-align: right;
-    background-image:
-      radial-gradient(120% 70% at 50% 0%, rgba(210, 180, 119, 0.10), transparent 60%),
-      radial-gradient(90% 60% at 50% 100%, rgba(16, 41, 31, 0.9), transparent 70%);
-    background-repeat: no-repeat;
-  }
-
-  main {
-    max-width: 560px;
-    margin: 0 auto;
-    padding: 40px 22px 48px;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(52px, 16vw, 76px);
-    line-height: 1.1;
-    font-weight: 700;
-    color: var(--gold-soft);
-    letter-spacing: 0.01em;
-  }
-
-  .tagline {
-    margin: 10px 0 0;
-    font-size: clamp(16px, 4.4vw, 19px);
-    color: var(--muted);
-  }
-
-  .rule {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 30px 0;
-    color: var(--gold);
-    opacity: 0.7;
-  }
-  .rule::before, .rule::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-  }
-  .rule span { font-size: 11px; }
-
-  .download {
-    display: block;
-    width: 100%;
-    padding: 18px 24px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--gold);
-    color: #10231A;
-    font-family: inherit;
-    font-size: clamp(19px, 5.4vw, 22px);
-    font-weight: 700;
-    text-align: center;
-    text-decoration: none;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-  }
-  .download:active { transform: translateY(1px); }
-  .download:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
-
-  .under-button {
-    margin: 12px 0 0;
-    font-size: 14px;
-    color: var(--muted);
-    text-align: center;
-  }
-
-  ul.features {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  ul.features li {
-    position: relative;
-    padding-right: 20px;
-    margin: 0 0 10px;
-    font-size: clamp(16px, 4.2vw, 18px);
-  }
-  ul.features li::before {
-    content: "◆";
-    position: absolute;
-    right: 0;
-    top: 0;
-    font-size: 9px;
-    line-height: 2.6;
-    color: var(--gold);
-    opacity: 0.85;
-  }
-
-  .install {
-    margin: 26px 0 0;
-    padding: 16px 18px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: rgba(16, 41, 31, 0.55);
-    font-size: 14px;
-    line-height: 1.8;
-    color: var(--muted);
-  }
-
-  footer {
-    margin-top: 36px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    font-size: 12px;
-    color: #7E8F84;
-    text-align: center;
-  }
-  footer a {
-    color: var(--gold);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-  }
-  footer a:hover { border-bottom-color: var(--line); }
-  footer p { margin: 0 0 6px; }
-  .fallback { color: #93A79A; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ذكر — تسبيح وأذكار ومصحف كامل</title>
+  <meta name="description" content="ذكر: مصحف كامل، أذكار الصباح والمساء، مواقيت الصلاة وسبحة. من غير نت ومن غير إعلانات ومن غير حساب.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ذكر">
+  <meta property="og:title" content="ذكر — تسبيح وأذكار ومصحف كامل">
+  <meta property="og:description" content="من غير نت ومن غير إعلانات ومن غير حساب. نزّلها وافتحها.">
+  <meta property="og:image" content="https://hemaqq126-cmd.github.io/sakina-v13/og-dhikr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17603E">
+  <link rel="icon" href="favicon.png">
+  <style>
+    :root { --green:#17603E; --ink:#14261C; --muted:#6E8378; --line:#E1E8E2; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:#FFFFFF; color:var(--ink);
+      font-family:"Amiri","Segoe UI",Tahoma,sans-serif;
+      display:flex; min-height:100vh; align-items:center; justify-content:center;
+      padding:32px 20px;
+    }
+    main { width:100%; max-width:520px; text-align:center; }
+    .mark {
+      font-size:104px; line-height:1; color:var(--green); font-weight:700; margin:0;
+    }
+    .sub { font-size:20px; margin:14px 0 0; color:var(--ink); }
+    .note { font-size:15px; margin:8px 0 0; color:var(--muted); }
+    .rule { height:1px; background:var(--line); margin:30px 0; border:0; }
+    a.get {
+      display:block; background:var(--green); color:#fff; text-decoration:none;
+      font-size:19px; font-weight:700; padding:17px 20px; border-radius:14px;
+    }
+    ul { list-style:none; padding:0; margin:26px 0 0; text-align:right; }
+    li { font-size:15px; color:var(--ink); padding:9px 0; border-bottom:1px solid var(--line); }
+    li:last-child { border-bottom:0; }
+    .fine { font-size:12px; color:var(--muted); margin-top:26px; line-height:1.9; }
+    .icon { width:88px; height:88px; border-radius:22px; border:1px solid var(--line); }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>سبحة</h1>
-    <p class="tagline">تسبيح وأذكار ومصحف كامل — بيشتغل من غير نت ولا إعلانات.</p>
+<main>
+  <img class="icon" src="icon-dhikr.png" alt="ذكر">
+  <h1 class="mark">ذكر</h1>
+  <p class="sub">تسبيح وأذكار ومصحف كامل</p>
+  <p class="note">من غير نت، ومن غير إعلانات، ومن غير حساب.</p>
 
-    <div class="rule" aria-hidden="true"><span>◆</span></div>
+  <hr class="rule">
 
-    <a class="download" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/sakina-arm64-v8a.apk">نزّل التطبيق</a>
-    <p class="under-button">أحدث نسخة، على طول</p>
+  <a class="get" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/sakina-arm64-v8a.apk">نزّل ذكر</a>
 
-    <div class="rule" aria-hidden="true"><span>◆</span></div>
+  <ul>
+    <li>مصحف كامل ٦٠٤ صفحة بخط عثماني، مع التفسير الميسر والتلاوة</li>
+    <li>أذكار الصباح والمساء، ذكر واحد في كل شاشة بعدّاد</li>
+    <li>مواقيت الصلاة والأذان، وسبحة، وورد الختمة وآية اليوم</li>
+    <li>شغّال من غير إنترنت، والقرآن جوّه التطبيق نفسه</li>
+  </ul>
 
-    <ul class="features">
-      <li>السبحة المجسمة، بعداد بيحفظ اللي عملته</li>
-      <li>مواقيت الصلاة والأذان</li>
-      <li>الأذكار وورد اليوم</li>
-      <li>المصحف كامل</li>
-    </ul>
-
-    <p class="install">
-      التطبيق مش على جوجل بلاي، فالتليفون هيقولك «تثبيت من مصدر غير معروف» — اسمح بيها وخلاص.
-    </p>
-
-    <footer>
-      <p class="fallback">
-        تليفون أقدم أو محتاج نسخة تانية؟ <a href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest" rel="noopener">كل النسخ هنا</a>
-      </p>
-      <p>نص المصحف من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a> (tanzil.net)</p>
-    </footer>
-  </main>
+  <p class="fine">
+    نص المصحف من مشروع تنزيل <a href="https://tanzil.net">tanzil.net</a>.<br>
+    الأذكار من حصن المسلم. التطبيق مجاني بالكامل، ومن غير أي إعلانات.
+  </p>
+</main>
 </body>
 </html>
