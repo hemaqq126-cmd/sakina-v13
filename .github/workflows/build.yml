@@ -56,6 +56,28 @@ jobs:
           flutter --version
           java -version 2>&1 | head -3
 
+      - name: Use this Flutter's own Gradle files
+        run: |
+          TMP="$(mktemp -d)"
+          ( cd "$TMP" && flutter create --platforms=android --org com.sakina --project-name sakina ref >/dev/null )
+          echo "--- this Flutter's template versions ---"
+          cat "$TMP/ref/android/gradle/wrapper/gradle-wrapper.properties"
+          grep -E "com.android.application|kotlin.android" "$TMP/ref/android/settings.gradle.kts" || true
+          # The zip ships a Gradle 8.12 wrapper and AGP 8.9.1, and this Flutter
+          # refuses anything below Gradle 9.3.1. Take the wrapper and the plugin
+          # versions from Flutter's own template instead of guessing, and keep the
+          # app's manifest, resources, Kotlin sources and assets untouched.
+          cp "$TMP/ref/android/gradle/wrapper/gradle-wrapper.properties" "$PROJ/android/gradle/wrapper/gradle-wrapper.properties"
+          cp "$TMP/ref/android/gradle/wrapper/gradle-wrapper.jar" "$PROJ/android/gradle/wrapper/gradle-wrapper.jar"
+          cp "$TMP/ref/android/settings.gradle.kts" "$PROJ/android/settings.gradle.kts"
+          cp "$TMP/ref/android/build.gradle.kts" "$PROJ/android/build.gradle.kts"
+          cp "$TMP/ref/android/gradle.properties" "$PROJ/android/gradle.properties"
+          cp "$TMP/ref/android/app/build.gradle.kts" "$PROJ/android/app/build.gradle.kts"
+          rm -f "$PROJ/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java"
+          echo "--- project versions now ---"
+          cat "$PROJ/android/gradle/wrapper/gradle-wrapper.properties"
+          grep -E "com.android.application|kotlin.android" "$PROJ/android/settings.gradle.kts" || true
+
       - name: Point Gradle at this runner's SDKs
         run: |
           FLUTTER_SDK="$(dirname "$(dirname "$(command -v flutter)")")"
@@ -134,6 +156,10 @@ jobs:
           cp "$PROJ/build/app/outputs/flutter-apk/app-release.apk" "out/sakina-$VER-universal.apk"
           cp "$PROJ/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" "out/sakina-$VER-arm64-v8a.apk"
           cp "$PROJ/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk" "out/sakina-$VER-armeabi-v7a.apk"
+          # A name that does not carry the version, so the download page can point
+          # at releases/latest/download/sakina-arm64-v8a.apk and keep working
+          # after every future release.
+          cp "out/sakina-$VER-arm64-v8a.apk" out/sakina-arm64-v8a.apk
           ls -l out
 
       - name: Upload APK artifact
