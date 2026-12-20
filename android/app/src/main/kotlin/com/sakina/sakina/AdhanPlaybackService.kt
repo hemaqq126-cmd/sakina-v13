@@ -6,11 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.database.ContentObserver
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.audiofx.LoudnessEnhancer
@@ -117,44 +117,43 @@ class AdhanPlaybackService : Service() {
 
     /**
      * The physical volume keys never reach a background app, and a locked phone
-     * sends them nowhere. So we do not listen for the key: we watch the media
-     * stream's own volume while the adhan plays, and a drop stops playback.
-     * That works locked, from another app, and on any launcher.
+     * sends them nowhere. So we do not listen for the key: we listen for the
+     * system's own volume change on the stream the adhan plays on, and a drop
+     * stops playback. That works locked, from another app, and on any launcher.
      *
-     * Guards against misfires: the baseline is taken a moment after playback
-     * starts, so a stream that was already low is not read as "he turned it
-     * down", and only a change after that moment counts.
+     * Guards against misfires: the broadcast says which stream changed and what
+     * its new value is, so a headset, a ringer change or any other stream is
+     * ignored; the baseline is taken a moment after playback starts, so a
+     * stream that was already low is not read as "he turned it down".
      */
-    private var volumeObserver: ContentObserver? = null
+    private var volumeReceiver: BroadcastReceiver? = null
     private var lastVolume = -1
 
     private fun watchVolumeKey() {
-        if (volumeObserver != null) return
+        if (volumeReceiver != null) return
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val handler = Handler(Looper.getMainLooper())
-        val observer = object : ContentObserver(handler) {
-            override fun onChange(selfChange: Boolean) {
-                val now = try {
-                    am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                } catch (_: Exception) {
-                    return
-                }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: Intent?) {
+                if (intent?.action != AudioManager.VOLUME_CHANGED_ACTION) return
+                val stream = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1)
+                if (stream != AudioManager.STREAM_MUSIC) return
+                val now = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_VALUE, -1)
+                if (now < 0) return
                 val was = lastVolume
                 lastVolume = now
                 if (was > 0 && now < was) stopSelf()
             }
         }
-        volumeObserver = observer
+        volumeReceiver = receiver
         try {
-            contentResolver.registerContentObserver(
-                Settings.System.getUriFor(Settings.System.VOLUME_MUSIC),
-                false,
-                observer
-            )
+            registerReceiver(receiver, IntentFilter(AudioManager.VOLUME_CHANGED_ACTION))
         } catch (_: Exception) {
+            volumeReceiver = null
+            return
         }
-        // baseline after the stream has settled, so a headset connect or an
-        // already-low volume at start is not mistaken for a key press
+        // baseline after the stream has settled, so an already-low volume or a
+        // headset that connects at start is not mistaken for a key press
         handler.postDelayed({
             try {
                 lastVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -164,11 +163,11 @@ class AdhanPlaybackService : Service() {
     }
 
     private fun stopWatchingVolume() {
-        val o = volumeObserver ?: return
-        volumeObserver = null
+        val r = volumeReceiver ?: return
+        volumeReceiver = null
         lastVolume = -1
         try {
-            contentResolver.unregisterContentObserver(o)
+            unregisterReceiver(r)
         } catch (_: Exception) {
         }
     }

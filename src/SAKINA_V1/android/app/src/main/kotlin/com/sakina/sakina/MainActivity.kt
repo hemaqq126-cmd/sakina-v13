@@ -409,7 +409,14 @@ class MainActivity : FlutterActivity() {
                 val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 for (i in 0 until store.length()) {
                     val o = store.optJSONObject(i) ?: continue
-                    am.cancel(pendingIntent(o.optLong("at"), o.optString("label")))
+                    am.cancel(
+                        pendingIntent(
+                            o.optLong("at"),
+                            o.optString("label"),
+                            o.optString("line"),
+                            o.optString("note")
+                        )
+                    )
                 }
             } catch (_: Exception) {
             }
