@@ -23,7 +23,7 @@ class SakinaWidgetProvider : AppWidgetProvider() {
         for (id in appWidgetIds) {
             appWidgetManager.updateAppWidget(
                 id,
-                AyahWidgetProvider.verseCard(context, R.layout.sakina_widget, withClose = false)
+                AyahWidgetProvider.verseCard(context, R.layout.sakina_widget)
             )
         }
     }

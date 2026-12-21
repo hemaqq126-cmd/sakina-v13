@@ -72,6 +72,11 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("time") ?: "",
                             call.argument<String>("count") ?: "0"
                         )
+                        val ayah = call.argument<String>("ayah")
+                        val ref = call.argument<String>("ayahRef")
+                        if (ayah != null && ref != null) {
+                            AyahWidgetProvider.saveVerse(this, ayah, ref)
+                        }
                         SakinaWidgetProvider.refresh(this)
                         result.success(null)
                     }

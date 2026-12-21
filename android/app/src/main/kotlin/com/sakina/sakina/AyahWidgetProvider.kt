@@ -29,10 +29,11 @@ class AyahWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        clearDismissed(context)
         for (id in appWidgetIds) {
             appWidgetManager.updateAppWidget(
                 id,
-                verseCard(context, R.layout.sakina_ayah_widget, withClose = true)
+                verseCard(context, R.layout.sakina_ayah_widget)
             )
         }
     }
@@ -41,10 +42,7 @@ class AyahWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         // a fresh day, a reboot, or a new install: draw it again
         when (intent.action) {
-            ACTION_DISMISS -> {
-                dismiss(context)
-                refresh(context)
-            }
+            ACTION_DISMISS -> refresh(context)
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
@@ -56,6 +54,8 @@ class AyahWidgetProvider : AppWidgetProvider() {
         const val ACTION_DISMISS = "com.sakina.sakina.DISMISS_AYAH"
         private const val PREFS = "sakina_ayah_widget"
         private const val KEY_DAY = "dismissed_day"
+        private const val KEY_TEXT = "verse_text"
+        private const val KEY_REF = "verse_ref"
 
         private const val TEXT_ASSET = "flutter_assets/assets/quran/quran_uthmani.txt"
         private const val META_ASSET = "flutter_assets/assets/quran/quran_data.xml"
@@ -69,6 +69,7 @@ class AyahWidgetProvider : AppWidgetProvider() {
         private var names: List<String>? = null
 
         fun refresh(context: Context) {
+            clearDismissed(context)
             try {
                 val manager = AppWidgetManager.getInstance(context) ?: return
                 for (cls in arrayOf(
@@ -79,8 +80,7 @@ class AyahWidgetProvider : AppWidgetProvider() {
                     for (id in ids) {
                         val layout = if (cls == AyahWidgetProvider::class.java)
                             R.layout.sakina_ayah_widget else R.layout.sakina_widget
-                        val close = cls == AyahWidgetProvider::class.java
-                        manager.updateAppWidget(id, verseCard(context, layout, close))
+                        manager.updateAppWidget(id, verseCard(context, layout))
                     }
                 }
             } catch (_: Exception) {
@@ -103,47 +103,44 @@ class AyahWidgetProvider : AppWidgetProvider() {
             return (now + offset) / 86_400_000L
         }
 
-        /** He read it and tapped the ×: nothing draws again until tomorrow. */
-        fun dismiss(context: Context) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putLong(KEY_DAY, localDay())
-                .apply()
+        /**
+         * Older builds let the card be dismissed into an empty rectangle that
+         * had no way back; the flag is cleared on every update so an install
+         * that was stuck blank draws again the moment this build runs.
+         */
+        fun clearDismissed(context: Context) {
+            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (p.contains(KEY_DAY)) {
+                p.edit().remove(KEY_DAY).apply()
+            }
         }
 
-        fun dismissedToday(context: Context): Boolean =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getLong(KEY_DAY, Long.MIN_VALUE) == localDay()
+        private fun stored(context: Context, key: String): String? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null)
+
+        /** The app pushes the same verse through the widget channel, as a copy. */
+        fun saveVerse(context: Context, text: String, reference: String) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_TEXT, text)
+                .putString(KEY_REF, reference)
+                .apply()
+        }
 
         /**
          * The verse card both widgets draw: the ayah in gold on the deep
          * emerald, its surah and ayah under it, the whole card opening the app.
          */
-        fun verseCard(context: Context, layoutId: Int, withClose: Boolean): RemoteViews {
-            if (dismissedToday(context)) {
-                val blank = RemoteViews(context.packageName, R.layout.sakina_ayah_widget_blank)
-                try {
-                    val open = Intent(context, MainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    blank.setOnClickPendingIntent(
-                        R.id.a_root,
-                        PendingIntent.getActivity(
-                            context, 8, open,
-                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                        )
-                    )
-                } catch (_: Exception) {
-                }
-                return blank
-            }
+        fun verseCard(context: Context, layoutId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, layoutId)
+            // The card always carries the verse. If the bundled file cannot be
+            // read for any reason, the words the app pushed into the prefs are
+            // used instead, so the card is never blank.
             val ayah = verse(context)
-            if (ayah != null) {
-                views.setTextViewText(R.id.a_text, ayah.text)
-                views.setTextViewText(
-                    R.id.a_ref,
-                    "سورة ${ayah.surahName} · آية ${arabicDigits(ayah.ayah)}"
-                )
-            }
+            val text = ayah?.text ?: stored(context, KEY_TEXT)
+            val ref = ayah?.let { "سورة ${it.surahName} · آية ${arabicDigits(it.ayah)}" }
+                ?: stored(context, KEY_REF)
+            views.setTextViewText(R.id.a_text, text ?: "…")
+            views.setTextViewText(R.id.a_ref, ref ?: "")
             try {
                 val open = Intent(context, MainActivity::class.java).apply {
                     putExtra("surah", ayah?.surah ?: VERSE_SURAH)
@@ -155,14 +152,7 @@ class AyahWidgetProvider : AppWidgetProvider() {
                     R.id.a_root,
                     PendingIntent.getActivity(context, 7, open, flags)
                 )
-                if (withClose) {
-                    val close = Intent(context, AyahWidgetProvider::class.java)
-                        .setAction(ACTION_DISMISS)
-                    views.setOnClickPendingIntent(
-                        R.id.a_close,
-                        PendingIntent.getBroadcast(context, 9, close, flags)
-                    )
-                }
+
             } catch (_: Exception) {
             }
             return views

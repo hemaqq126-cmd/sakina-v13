@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The verse card, large (4x3): the ayah in gold on the deep emerald with its
-     surah and ayah under it, the way the card reads inside the app. A quiet ×
-     clears it until tomorrow. -->
+<!-- The verse card, wide (4x2). The ayah is set small enough that the whole
+     verse and its reference fit without crowding, and autoSize shrinks it
+     further if the launcher gives the card less room than expected. Nothing
+     here has a fixed height, so the card always fills exactly the cell it is
+     given. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/a_root"
     android:layout_width="match_parent"
@@ -13,42 +15,42 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center"
-        android:padding="16dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/a_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="@font/amiri"
+            android:includeFontPadding="false"
             android:textColor="#D2B477"
-            android:textSize="19sp"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
+            android:textSize="15sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="15sp"
+            android:autoSizeStepGranularity="1sp"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="3"
             android:ellipsize="end"
             android:gravity="center"
             android:textDirection="rtl"
-            android:text="…" />
+            android:text="&#8230;" />
 
         <TextView
             android:id="@+id/a_ref"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="6dp"
+            android:includeFontPadding="false"
             android:textColor="#AFB9AE"
-            android:textSize="11sp"
+            android:textSize="9sp"
+            android:maxLines="1"
             android:gravity="center"
             android:textDirection="rtl"
             android:text="" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/a_close"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_gravity="top|end"
-        android:gravity="center"
-        android:text="×"
-        android:textColor="#AFB9AE"
-        android:textSize="15sp"
-        android:contentDescription="@string/widget_clear" />
 </FrameLayout>

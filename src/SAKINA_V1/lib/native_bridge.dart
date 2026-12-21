@@ -72,13 +72,18 @@ class NativeBridge {
     } catch (_) {}
   }
 
-  /// Pushes the next prayer and today's count to the home-screen widget.
-  static Future<void> updateWidget(String prayer, String time, String count) async {
+  /// Pushes the next prayer and today's count to the home-screen widget, and
+  /// the verse the widget card carries — the same words the app reads from the
+  /// bundled file, so the card still draws if the widget cannot read it.
+  static Future<void> updateWidget(String prayer, String time, String count,
+      {String? ayah, String? ayahRef}) async {
     try {
       await _ch.invokeMethod<void>('updateWidget', <String, dynamic>{
         'prayer': prayer,
         'time': time,
         'count': count,
+        'ayah': ayah,
+        'ayahRef': ayahRef,
       });
     } catch (_) {}
   }
@@ -110,8 +115,8 @@ class NativeBridge {
   static Future<bool> installApk(String path) async {
     try {
       return await _ch.invokeMethod<bool>('installApk', <String, dynamic>{
-        'path': path,
-      }) ??
+            'path': path,
+          }) ??
           false;
     } catch (_) {
       return false;

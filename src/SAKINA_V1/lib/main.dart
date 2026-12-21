@@ -75,7 +75,8 @@ String adhanReminder() {
       if (open >= 0 && close > open) {
         final hadith = item.source.substring(open + 2, close).trim();
         final tail = item.source.substring(close + 3).trim();
-        final ref = tail.split('،').take(2).join('،').replaceAll('.', '').trim();
+        final ref =
+            tail.split('،').take(2).join('،').replaceAll('.', '').trim();
         return '$hadith — $ref';
       }
     }
@@ -96,8 +97,8 @@ const dhikrItems = <Dhikr>[
   Dhikr('أَسْتَغْفِرُ اللَّهَ', 'طلب المغفرة من الله',
       'صحيح مسلم: كان النبي ﷺ يستغفر الله ويتوب إليه في اليوم مائة مرة', 100),
   Dhikr('لَا إِلَهَ إِلَّا اللَّهُ', 'إفراد الله بالعبادة', 'ذكر مطلق', 100),
-  Dhikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'تفويض الأمر والاستعانة بالله',
-      'متفق عليه: كنز من كنوز الجنة', 100),
+  Dhikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+      'تفويض الأمر والاستعانة بالله', 'متفق عليه: كنز من كنوز الجنة', 100),
 ];
 
 /// The launch screen: dark emerald, the gold wordmark and the one line, then
@@ -150,15 +151,11 @@ class _Splash extends StatelessWidget {
               SizedBox(height: 14),
               Text('تسبيح وأذكار ومصحف كامل',
                   style: TextStyle(
-                      fontFamily: 'Amiri',
-                      fontSize: 20,
-                      color: ivory)),
+                      fontFamily: 'Amiri', fontSize: 20, color: ivory)),
               SizedBox(height: 6),
               Text('من غير نت ومن غير إعلانات',
                   style: TextStyle(
-                      fontFamily: 'Amiri',
-                      fontSize: 15,
-                      color: muted)),
+                      fontFamily: 'Amiri', fontSize: 15, color: muted)),
             ],
           ),
         ),
@@ -195,14 +192,15 @@ class _SakinaShellState extends State<SakinaShell>
   bool fromGps = true;
   bool exactGranted = false;
   City place = egyptCities[3];
+
   /// The last fix the phone gave, used for the adhan times so the alarms follow
   /// the real place rather than the picked city.
   double? gpsLat, gpsLng;
   late PrayerTimes times = _computeFor(place, DateTime.now());
 
-  late final AnimationController ambience = AnimationController(
-      vsync: this, duration: const Duration(seconds: 18))
-    ..repeat();
+  late final AnimationController ambience =
+      AnimationController(vsync: this, duration: const Duration(seconds: 18))
+        ..repeat();
   late final AnimationController pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 850),
@@ -212,14 +210,14 @@ class _SakinaShellState extends State<SakinaShell>
 
   /// The day's times at the phone's own coordinates when it has a fix, else at
   /// the picked city.
-  PrayerTimes _forDay(DateTime day) =>
-      (fromGps && gpsLat != null && gpsLng != null)
-          ? PrayerTimes.compute(
-              latitude: gpsLat!, longitude: gpsLng!, date: day)
-          : _computeFor(place, day);
+  PrayerTimes _forDay(DateTime day) => (fromGps &&
+          gpsLat != null &&
+          gpsLng != null)
+      ? PrayerTimes.compute(latitude: gpsLat!, longitude: gpsLng!, date: day)
+      : _computeFor(place, day);
 
-  static PrayerTimes _computeFor(City c, DateTime day) => PrayerTimes.compute(
-      latitude: c.lat, longitude: c.lng, date: day);
+  static PrayerTimes _computeFor(City c, DateTime day) =>
+      PrayerTimes.compute(latitude: c.lat, longitude: c.lng, date: day);
 
   @override
   void initState() {
@@ -274,7 +272,8 @@ class _SakinaShellState extends State<SakinaShell>
     if (!mounted) return;
     setState(() {
       quran = mushaf;
-      dailyAyah = mushaf.at(dailyRefs[Daily.ayahIndexFor(DateTime.now(), dailyRefs.length)].$1,
+      dailyAyah = mushaf.at(
+          dailyRefs[Daily.ayahIndexFor(DateTime.now(), dailyRefs.length)].$1,
           dailyRefs[Daily.ayahIndexFor(DateTime.now(), dailyRefs.length)].$2);
       count = p.getInt('count') ?? 0;
       total = p.getInt('total') ?? 0;
@@ -341,7 +340,16 @@ class _SakinaShellState extends State<SakinaShell>
 
   void _pushWidget() {
     final next = times.nextAfter(DateTime.now());
-    NativeBridge.updateWidget(next.name, next.clock, '$today');
+    final q = quran;
+    // the verse on the widget card, read from the same bundled file the mushaf
+    // uses, and handed over as a copy so the card never depends on one read
+    NativeBridge.updateWidget(
+      next.name,
+      next.clock,
+      '$today',
+      ayah: q?.raw(87, 14),
+      ayahRef: q == null ? null : 'سورة ${q.surah(87).name} · آية ١٤',
+    );
   }
 
   /// Asks the phone where it is; falls back silently to the chosen city.
@@ -414,7 +422,6 @@ class _SakinaShellState extends State<SakinaShell>
     }
     await NativeBridge.scheduleAdhan(at, labels, lines: lines, notes: notes);
   }
-
 
   // ------------------------------------------------------------- updater
   /// Asks GitHub whether a newer build exists. Silent unless there is one and
@@ -515,7 +522,8 @@ class _SakinaShellState extends State<SakinaShell>
     );
 
     try {
-      final file = await Updater.download(info, onProgress: (v) => progress.value = v);
+      final file =
+          await Updater.download(info, onProgress: (v) => progress.value = v);
       if (!mounted) return;
       closeBar();
       final allowed = await NativeBridge.canInstallPackages();
@@ -572,8 +580,7 @@ class _SakinaShellState extends State<SakinaShell>
           FilledButton(
               onPressed: () => Navigator.of(c).pop(true),
               style: FilledButton.styleFrom(
-                  backgroundColor: gold,
-                  foregroundColor: paperAlt),
+                  backgroundColor: gold, foregroundColor: paperAlt),
               child: const Text('ابدأ')),
         ],
       ),
@@ -711,7 +718,8 @@ class _SakinaShellState extends State<SakinaShell>
       await _refreshPrayerState();
       if (!mounted) return;
       if (!exactGranted) {
-        _snack('فعّل «التنبيهات والمنبهات» من الإعدادات عشان الأذان يشتغل والتلفون مقفول.');
+        _snack(
+            'فعّل «التنبيهات والمنبهات» من الإعدادات عشان الأذان يشتغل والتلفون مقفول.');
       }
     } else {
       await NativeBridge.cancelAdhan();
@@ -813,8 +821,8 @@ class _SakinaShellState extends State<SakinaShell>
           Positioned.fill(
               child: AnimatedBuilder(
                   animation: ambience,
-                  builder: (_, __) => CustomPaint(
-                      painter: StarFieldPainter(ambience.value)))),
+                  builder: (_, __) =>
+                      CustomPaint(painter: StarFieldPainter(ambience.value)))),
           IndexedStack(index: tab, children: pages),
         ]),
       ),
@@ -825,12 +833,16 @@ class _SakinaShellState extends State<SakinaShell>
         selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.mosque_outlined), label: 'المواقيت'),
+          NavigationDestination(
+              icon: Icon(Icons.mosque_outlined), label: 'المواقيت'),
           NavigationDestination(
               icon: Icon(Icons.radio_button_checked), label: 'السبحة'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'المصحف'),
-          NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'الإعدادات'),
+          NavigationDestination(
+              icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
+          NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined), label: 'المصحف'),
+          NavigationDestination(
+              icon: Icon(Icons.tune_rounded), label: 'الإعدادات'),
         ],
       ),
     );
@@ -840,26 +852,32 @@ class _SakinaShellState extends State<SakinaShell>
         context: context,
         backgroundColor: deep,
         builder: (ctx) => SafeArea(
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(18), children: [
-            const Text('اختر الذكر',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: ivory, fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            for (var i = 0; i < dhikrItems.length; i++)
-              ListTile(
-                title: Text(dhikrItems[i].title,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: ivory, fontSize: 19)),
-                subtitle: Text('الهدف المقترح: ${dhikrItems[i].suggestedGoal}',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: muted)),
-                onTap: () {
-                  _chooseDhikr(i);
-                  Navigator.pop(ctx);
-                },
-              ),
-          ]),
+          child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(18),
+              children: [
+                const Text('اختر الذكر',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: ivory,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                for (var i = 0; i < dhikrItems.length; i++)
+                  ListTile(
+                    title: Text(dhikrItems[i].title,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(color: ivory, fontSize: 19)),
+                    subtitle: Text(
+                        'الهدف المقترح: ${dhikrItems[i].suggestedGoal}',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(color: muted)),
+                    onTap: () {
+                      _chooseDhikr(i);
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ]),
         ),
       );
 }
@@ -1086,7 +1104,8 @@ class TasbeehRingPainter extends CustomPainter {
 
     for (final i in order) {
       final a = (i / n) * math.pi * 2 - math.pi / 2;
-      final depth = (math.sin(a) + 1) / 2; // 0 at the top of the ring, 1 at the bottom
+      final depth =
+          (math.sin(a) + 1) / 2; // 0 at the top of the ring, 1 at the bottom
       final pos = center + Offset(math.cos(a) * radius, math.sin(a) * radius);
       final r = baseR * (0.88 + 0.22 * depth);
       final lit = i < litCount;
@@ -1178,8 +1197,7 @@ class TasbeehRingPainter extends CustomPainter {
             ..shader = RadialGradient(colors: [
               const Color(0xFFFFC978).withOpacity(.22),
               Colors.transparent
-            ]).createShader(
-                Rect.fromCircle(center: bounce, radius: r * 0.55)));
+            ]).createShader(Rect.fromCircle(center: bounce, radius: r * 0.55)));
     }
   }
 
@@ -1223,8 +1241,7 @@ class _SettingsPage extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.place_outlined, color: gold),
             title: const Text('المكان',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: ivory)),
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
             subtitle: Text(placeLabel,
                 textAlign: TextAlign.right,
                 style: const TextStyle(color: muted)),
@@ -1234,11 +1251,9 @@ class _SettingsPage extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.my_location, color: gold),
             title: const Text('حدد موقعي دلوقتي',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: ivory)),
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
             subtitle: const Text('بيحتاج إذن الموقع',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: muted)),
+                textAlign: TextAlign.right, style: TextStyle(color: muted)),
             onTap: onLocate,
           ),
           SwitchListTile(
@@ -1252,11 +1267,11 @@ class _SettingsPage extends StatelessWidget {
                 textAlign: TextAlign.right, style: TextStyle(color: muted)),
           ),
           ListTile(
-            leading: Icon(exactGranted ? Icons.check_circle : Icons.error_outline,
+            leading: Icon(
+                exactGranted ? Icons.check_circle : Icons.error_outline,
                 color: exactGranted ? gold : const Color(0xFFE0A46B)),
             title: const Text('التنبيهات والمنبهات',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: ivory)),
+                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
             subtitle: Text(
                 exactGranted
                     ? 'مفعّلة — الأذان هيشتغل والتلفون مقفول'
@@ -1304,15 +1319,18 @@ class _SettingsPage extends StatelessWidget {
               leading: Icon(Icons.palette_outlined, color: gold),
               title: Text('ورق المصحف',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-              subtitle: Text('كريمي (الأساسي)، وأخضر ونيڤي — من زرار البلِت جوه المصحف',
-                  textAlign: TextAlign.right, style: TextStyle(color: muted))),
+              subtitle: Text(
+                  'كريمي (الأساسي)، وأخضر ونيڤي — من زرار البلِت جوه المصحف',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: muted))),
           const ListTile(
               leading: Icon(Icons.info_outline, color: gold),
               title: Text('عن تذكير',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
               subtitle: Text(
                   'رفيق بسيط لذكر الله ومواقيت الصلاة والمصحف. من غير حساب ومن غير إعلانات، وكل حاجة بتشتغل من غير نت — التلاوة والتحديث بس هما اللي بيحتاجوا إنترنت.',
-                  textAlign: TextAlign.right, style: TextStyle(color: muted))),
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: muted))),
           ListTile(
               leading: const Icon(Icons.restart_alt_rounded, color: gold),
               title: const Text('ابدأ ختمة جديدة',
@@ -1417,8 +1435,8 @@ void showSourcesSheet(BuildContext context) {
               const SizedBox(height: 3),
               Text(it[1],
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
-                      color: muted, fontSize: 13, height: 1.7)),
+                  style:
+                      const TextStyle(color: muted, fontSize: 13, height: 1.7)),
               const SizedBox(height: 14),
             ],
           ],
@@ -1437,7 +1455,8 @@ class StarFieldPainter extends CustomPainter {
     for (int i = 0; i < 34; i++) {
       final x = ((i * 73.7) % size.width);
       final baseY = ((i * 47.3) % size.height);
-      final y = (baseY + phase * (i.isEven ? 9 : -7) + size.height) % size.height;
+      final y =
+          (baseY + phase * (i.isEven ? 9 : -7) + size.height) % size.height;
       final r = 0.5 + (i % 3) * .35;
       canvas.drawCircle(Offset(x, y), r, p);
     }

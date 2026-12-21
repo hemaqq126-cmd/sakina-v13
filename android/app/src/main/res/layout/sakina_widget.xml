@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The verse card, small (2x2): the same ayah and reference, set tighter. -->
+<!-- The verse card, small (2x2): the same ayah and reference, set to fit a
+     two-cell square without touching the edges. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/a_root"
     android:layout_width="match_parent"
@@ -11,29 +12,39 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center"
-        android:padding="10dp">
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/a_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="@font/amiri"
+            android:includeFontPadding="false"
             android:textColor="#D2B477"
-            android:textSize="14sp"
-            android:lineSpacingExtra="2dp"
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:lineSpacingExtra="1dp"
             android:maxLines="3"
             android:ellipsize="end"
             android:gravity="center"
             android:textDirection="rtl"
-            android:text="…" />
+            android:text="&#8230;" />
 
         <TextView
             android:id="@+id/a_ref"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
+            android:includeFontPadding="false"
             android:textColor="#AFB9AE"
-            android:textSize="9sp"
+            android:textSize="8sp"
+            android:maxLines="1"
             android:gravity="center"
             android:textDirection="rtl"
             android:text="" />
