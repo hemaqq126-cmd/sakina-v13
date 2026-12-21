@@ -1,16 +1,17 @@
 package com.sakina.sakina
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
 
 /**
- * Home-screen widget: the next prayer and today's count. It reads a small
- * snapshot the Flutter side writes, so it never computes anything itself.
+ * The small home-screen widget (2x2).
+ *
+ * v1.4.8: it draws the same verse card as the large one — «قَدْ أَفْلَحَ مَن
+ * تَزَكَّىٰ» with its reference, gold on the deep emerald. He asked for the card
+ * he sees inside the app; the next-prayer strip it used to show is gone from
+ * the launcher.
  */
 class SakinaWidgetProvider : AppWidgetProvider() {
 
@@ -20,52 +21,36 @@ class SakinaWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context))
+            appWidgetManager.updateAppWidget(
+                id,
+                AyahWidgetProvider.verseCard(context, R.layout.sakina_widget, withClose = false)
+            )
+        }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> AyahWidgetProvider.refresh(context)
         }
     }
 
     companion object {
-        private const val PREFS = "sakina_widget"
-
+        /**
+         * Kept so the Flutter side keeps compiling; the card no longer shows a
+         * prayer line. The next prayer lives on the home screen of the app.
+         */
         fun save(context: Context, prayer: String, time: String, count: String) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            context.getSharedPreferences("sakina_widget", Context.MODE_PRIVATE).edit()
                 .putString("prayer", prayer)
                 .putString("time", time)
                 .putString("count", count)
                 .apply()
         }
 
-        fun refresh(context: Context) {
-            try {
-                val manager = AppWidgetManager.getInstance(context) ?: return
-                val ids = manager.getAppWidgetIds(
-                    ComponentName(context, SakinaWidgetProvider::class.java)
-                )
-                for (id in ids) {
-                    manager.updateAppWidget(id, buildViews(context))
-                }
-            } catch (_: Exception) {
-            }
-        }
-
-        private fun buildViews(context: Context): RemoteViews {
-            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val views = RemoteViews(context.packageName, R.layout.sakina_widget)
-            views.setTextViewText(R.id.w_prayer, p.getString("prayer", "—"))
-            views.setTextViewText(R.id.w_time, p.getString("time", ""))
-            views.setTextViewText(R.id.w_count, p.getString("count", "0"))
-            try {
-                val open = Intent(context, MainActivity::class.java)
-                val flags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                else PendingIntent.FLAG_UPDATE_CURRENT
-                views.setOnClickPendingIntent(
-                    R.id.w_root,
-                    PendingIntent.getActivity(context, 0, open, flags)
-                )
-            } catch (_: Exception) {
-            }
-            return views
-        }
+        fun refresh(context: Context) = AyahWidgetProvider.refresh(context)
     }
 }

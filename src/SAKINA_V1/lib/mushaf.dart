@@ -37,8 +37,17 @@ class MushafPage extends StatefulWidget {
   /// Called with each page he lands on, so the khatma card can follow him.
   final void Function(int page)? onPageSeen;
 
-  const MushafPage(
-      {super.key, required this.quran, this.jumpPage, this.onPageSeen});
+  /// Only the screenshot harness passes this; the app leaves it null and the
+  /// page restores the palette he chose from the saved prefs.
+  final MushafTheme? initialTheme;
+
+  const MushafPage({
+    super.key,
+    required this.quran,
+    this.jumpPage,
+    this.onPageSeen,
+    this.initialTheme,
+  });
 
   @override
   State<MushafPage> createState() => _MushafPageState();
@@ -105,7 +114,8 @@ class _MushafPageState extends State<MushafPage> {
     } else {
       _pages?.dispose();
       setState(
-          () => _pages = PageController(initialPage: _indexOfPage(target)));
+        () => _pages = PageController(initialPage: _indexOfPage(target)),
+      );
     }
   }
 
@@ -120,9 +130,11 @@ class _MushafPageState extends State<MushafPage> {
     setState(() {
       _pageMode = mode != 'scroll';
       _page = (page < 1 || page > mushafPageCount) ? 1 : page;
-      _theme = paletteName == null
-          ? (legacyNight ? MushafTheme.navy : MushafTheme.green)
-          : MushafPalette.themeOf(paletteName);
+      _theme =
+          widget.initialTheme ??
+          (paletteName == null
+              ? (legacyNight ? MushafTheme.navy : MushafTheme.green)
+              : MushafPalette.themeOf(paletteName));
       _textScale = (p.getDouble(_kScale) ?? 1.0).clamp(0.85, 1.5);
       _surah = (surah == null || surah < 1 || surah > 114) ? null : surah;
       _restoreOffset = p.getDouble('mushaf_offset_${_surah ?? 1}') ?? 0;
@@ -256,9 +268,10 @@ class _MushafPageState extends State<MushafPage> {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[pal.paperTop, pal.paperBottom]),
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[pal.paperTop, pal.paperBottom],
+        ),
       ),
       child: SafeArea(
         child: q == null || !_ready
@@ -287,8 +300,11 @@ class _MushafPageState extends State<MushafPage> {
                 }
                 setState(() => _inReading = false);
               },
-              icon:
-                  Icon(Icons.arrow_forward_rounded, color: pal.gold, size: 20),
+              icon: Icon(
+                Icons.arrow_forward_rounded,
+                color: pal.gold,
+                size: 20,
+              ),
               tooltip: 'رجوع',
             ),
           Expanded(
@@ -296,12 +312,15 @@ class _MushafPageState extends State<MushafPage> {
               _pageMode && _inReading
                   ? 'الجزء ${arDigits(juzOfPage(_page))}'
                   : (_inReading && _surah != null
-                      // the same rule as the page mode: the juz' he is in
-                      ? 'الجزء ${arDigits(juzOfPage(pageOfAyah(_surah!, 1)))}'
-                      : 'المصحف'),
+                        // the same rule as the page mode: the juz' he is in
+                        ? 'الجزء ${arDigits(juzOfPage(pageOfAyah(_surah!, 1)))}'
+                        : 'المصحف'),
               textAlign: TextAlign.right,
               style: TextStyle(
-                  color: pal.ink, fontSize: 20, fontWeight: FontWeight.w600),
+                color: pal.ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           IconButton(
@@ -319,8 +338,11 @@ class _MushafPageState extends State<MushafPage> {
           IconButton(
             tooltip: 'العلامات',
             onPressed: () => _bookmarksSheet(q),
-            icon:
-                Icon(Icons.bookmark_border_rounded, color: pal.gold, size: 20),
+            icon: Icon(
+              Icons.bookmark_border_rounded,
+              color: pal.gold,
+              size: 20,
+            ),
           ),
           IconButton(
             tooltip: 'ألوان الصفحة',
@@ -364,7 +386,11 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   Widget _sizeButton(
-      IconData icon, String tooltip, MushafPalette pal, VoidCallback onTap) {
+    IconData icon,
+    String tooltip,
+    MushafPalette pal,
+    VoidCallback onTap,
+  ) {
     return IconButton(
       onPressed: onTap,
       tooltip: tooltip,
@@ -379,7 +405,11 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   Widget _modePill(
-      String label, bool on, MushafPalette pal, VoidCallback onTap) {
+    String label,
+    bool on,
+    MushafPalette pal,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -389,7 +419,8 @@ class _MushafPageState extends State<MushafPage> {
           color: on ? pal.gold.withOpacity(.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-              color: on ? pal.gold.withOpacity(.75) : pal.gold.withOpacity(.3)),
+            color: on ? pal.gold.withOpacity(.75) : pal.gold.withOpacity(.3),
+          ),
         ),
         child: Text(
           label,
@@ -458,8 +489,8 @@ class _MushafPageState extends State<MushafPage> {
                   _player.loading
                       ? Icons.hourglass_top_rounded
                       : (_player.playing
-                          ? Icons.pause_circle_filled_rounded
-                          : Icons.play_circle_fill_rounded),
+                            ? Icons.pause_circle_filled_rounded
+                            : Icons.play_circle_fill_rounded),
                   color: pal.gold,
                   size: 30,
                 ),
@@ -469,24 +500,28 @@ class _MushafPageState extends State<MushafPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(label,
-                        style: TextStyle(
-                            fontFamily: 'Amiri',
-                            color: pal.ink,
-                            fontSize: 14,
-                            height: 1.4)),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        color: pal.ink,
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                    ),
                     Text(
                       _downloading
                           ? 'بنزّل السورة… ${(_downloadProgress * 100).round()}%'
                           : (_player.error ??
-                              (_player.loading
-                                  ? 'بيحمّل…'
-                                  : (_player.playing ? 'بيتلو' : 'موقوف'))),
+                                (_player.loading
+                                    ? 'بيحمّل…'
+                                    : (_player.playing ? 'بيتلو' : 'موقوف'))),
                       style: TextStyle(
-                          color: _player.error != null
-                              ? const Color(0xFFE0A37A)
-                              : pal.ink.withOpacity(.6),
-                          fontSize: 11),
+                        color: _player.error != null
+                            ? const Color(0xFFE0A37A)
+                            : pal.ink.withOpacity(.6),
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -498,13 +533,18 @@ class _MushafPageState extends State<MushafPage> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: gold.withOpacity(.8)),
+                      strokeWidth: 2,
+                      color: gold.withOpacity(.8),
+                    ),
                   ),
                 ),
               IconButton(
                 onPressed: () => _player.stop(),
-                icon: Icon(Icons.close_rounded,
-                    color: pal.ink.withOpacity(.55), size: 18),
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: pal.ink.withOpacity(.55),
+                  size: 18,
+                ),
               ),
             ],
           ),
@@ -547,11 +587,14 @@ class _MushafPageState extends State<MushafPage> {
       _downloadProgress = 0;
     });
     try {
-      final file = await SurahDownloads.download(a.surah, onProgress: (r, t) {
-        if (t > 0 && mounted) {
-          setState(() => _downloadProgress = r / t);
-        }
-      });
+      final file = await SurahDownloads.download(
+        a.surah,
+        onProgress: (r, t) {
+          if (t > 0 && mounted) {
+            setState(() => _downloadProgress = r / t);
+          }
+        },
+      );
       if (!mounted) return;
       setState(() => _downloading = false);
       _toast('سورة ${a.surahName} اتحمّلت. هتشتغل من غير نت.');
@@ -613,21 +656,27 @@ class _MushafPageState extends State<MushafPage> {
                   child: Row(
                     children: <Widget>[
                       Expanded(
-                        child: Text(title,
-                            textAlign:
-                                arabic ? TextAlign.right : TextAlign.left,
-                            textDirection:
-                                arabic ? TextDirection.rtl : TextDirection.ltr,
-                            style: const TextStyle(
-                                fontFamily: 'Amiri',
-                                color: gold,
-                                fontSize: 15,
-                                height: 1.5)),
+                        child: Text(
+                          title,
+                          textAlign: arabic ? TextAlign.right : TextAlign.left,
+                          textDirection: arabic
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          style: const TextStyle(
+                            fontFamily: 'Amiri',
+                            color: gold,
+                            fontSize: 15,
+                            height: 1.5,
+                          ),
+                        ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(sheet).pop(),
-                        icon: const Icon(Icons.close_rounded,
-                            color: muted, size: 18),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: muted,
+                          size: 18,
+                        ),
                       ),
                     ],
                   ),
@@ -640,8 +689,9 @@ class _MushafPageState extends State<MushafPage> {
                       SelectableText(
                         body,
                         textAlign: arabic ? TextAlign.right : TextAlign.left,
-                        textDirection:
-                            arabic ? TextDirection.rtl : TextDirection.ltr,
+                        textDirection: arabic
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
                         style: TextStyle(
                           fontFamily: arabic ? 'Amiri' : null,
                           color: ivory,
@@ -650,9 +700,11 @@ class _MushafPageState extends State<MushafPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text(footer,
-                          textAlign: arabic ? TextAlign.right : TextAlign.left,
-                          style: const TextStyle(color: muted, fontSize: 11)),
+                      Text(
+                        footer,
+                        textAlign: arabic ? TextAlign.right : TextAlign.left,
+                        style: const TextStyle(color: muted, fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
@@ -678,9 +730,11 @@ class _MushafPageState extends State<MushafPage> {
           child: Row(
             children: <Widget>[
               Expanded(
-                child: Text('١١٤ سورة',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(color: subInk, fontSize: 12)),
+                child: Text(
+                  '١١٤ سورة',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: subInk, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -697,20 +751,26 @@ class _MushafPageState extends State<MushafPage> {
                 onTap: () => _pageMode
                     ? _openAt(s.index, 1)
                     : _openSurahContinuous(s.index),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
                 leading: _Medallion('${s.index}', size: 34),
-                title: Text(s.name,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                        fontFamily: 'Amiri',
-                        color: nameInk,
-                        fontSize: 21,
-                        height: 1.4)),
+                title: Text(
+                  s.name,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontFamily: 'Amiri',
+                    color: nameInk,
+                    fontSize: 21,
+                    height: 1.4,
+                  ),
+                ),
                 subtitle: Text(
-                    '${s.origin} · ${arDigits(s.ayahs)} آية · ص ${arDigits(pageOfAyah(s.index, 1))}',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(color: subInk, fontSize: 11)),
+                  '${s.origin} · ${arDigits(s.ayahs)} آية · ص ${arDigits(pageOfAyah(s.index, 1))}',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(color: subInk, fontSize: 11),
+                ),
                 trailing: Icon(Icons.chevron_left, color: pal.gold, size: 18),
               );
             },
@@ -760,23 +820,33 @@ class _MushafPageState extends State<MushafPage> {
             children: <Widget>[
               Column(
                 children: <Widget>[
-                  Text('سورة ${opened.surah.name}',
-                      style: const TextStyle(
-                          fontFamily: 'Amiri', color: ivory, fontSize: 22)),
+                  Text(
+                    'سورة ${opened.surah.name}',
+                    style: const TextStyle(
+                      fontFamily: 'Amiri',
+                      color: ivory,
+                      fontSize: 22,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('${opened.surah.origin} · ${opened.surah.ayahs} آية',
-                      style: const TextStyle(color: muted, fontSize: 11)),
+                  Text(
+                    '${opened.surah.origin} · ${opened.surah.ayahs} آية',
+                    style: const TextStyle(color: muted, fontSize: 11),
+                  ),
                   const SizedBox(height: 10),
                   Container(height: 1, color: gold.withOpacity(.18)),
                   if (opened.basmala != null) ...<Widget>[
                     const SizedBox(height: 14),
-                    Text(opened.basmala!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontFamily: 'AmiriQuran',
-                            color: ivory,
-                            fontSize: 20,
-                            height: 1.9)),
+                    Text(
+                      opened.basmala!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'AmiriQuran',
+                        color: ivory,
+                        fontSize: 20,
+                        height: 1.9,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                   ],
                 ],
@@ -786,10 +856,11 @@ class _MushafPageState extends State<MushafPage> {
                 textDirection: TextDirection.rtl,
                 text: TextSpan(
                   style: const TextStyle(
-                      fontFamily: 'AmiriQuran',
-                      color: ivory,
-                      fontSize: 22,
-                      height: 2.05),
+                    fontFamily: 'AmiriQuran',
+                    color: ivory,
+                    fontSize: 22,
+                    height: 2.05,
+                  ),
                   children: <InlineSpan>[
                     for (final a in opened.ayahs) ...<InlineSpan>[
                       TextSpan(text: '${a.text} '),
@@ -818,19 +889,24 @@ class _MushafPageState extends State<MushafPage> {
               opacity: _noticeOn ? 1 : 0,
               child: Center(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 9,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF0D211A).withOpacity(.92),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: gold.withOpacity(.28)),
                   ),
-                  child: const Text('تمهّل، هذا كلام الله',
-                      style: TextStyle(
-                          color: gold,
-                          fontSize: 13,
-                          fontFamily: 'Amiri',
-                          height: 1.4)),
+                  child: const Text(
+                    'تمهّل، هذا كلام الله',
+                    style: TextStyle(
+                      color: gold,
+                      fontSize: 13,
+                      fontFamily: 'Amiri',
+                      height: 1.4,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -867,15 +943,18 @@ class _MushafPageState extends State<MushafPage> {
                   textAlign: TextAlign.right,
                   textDirection: TextDirection.rtl,
                   style: const TextStyle(
-                      fontFamily: 'AmiriQuran',
-                      color: ivory,
-                      fontSize: 17,
-                      height: 1.9),
+                    fontFamily: 'AmiriQuran',
+                    color: ivory,
+                    fontSize: 17,
+                    height: 1.9,
+                  ),
                 ),
                 const SizedBox(height: 6),
-                Text(a.reference,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: gold, fontSize: 12)),
+                Text(
+                  a.reference,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: gold, fontSize: 12),
+                ),
                 const SizedBox(height: 12),
                 Divider(height: 1, color: gold.withOpacity(.14)),
                 const SizedBox(height: 8),
@@ -918,7 +997,8 @@ class _MushafPageState extends State<MushafPage> {
                   label: 'نسخ الآية',
                   onTap: () async {
                     await Clipboard.setData(
-                        ClipboardData(text: '${a.text}\n${a.reference}'));
+                      ClipboardData(text: '${a.text}\n${a.reference}'),
+                    );
                     if (sheet.mounted) Navigator.of(sheet).pop();
                     if (mounted) _toast('تم النسخ');
                   },
@@ -951,17 +1031,20 @@ class _MushafPageState extends State<MushafPage> {
     );
   }
 
-  Widget _sheetAction(
-      {required IconData icon,
-      required String label,
-      required VoidCallback onTap}) {
+  Widget _sheetAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: Icon(icon, color: gold, size: 20),
-      title: Text(label,
-          textAlign: TextAlign.right,
-          style: const TextStyle(color: ivory, fontSize: 15)),
+      title: Text(
+        label,
+        textAlign: TextAlign.right,
+        style: const TextStyle(color: ivory, fontSize: 15),
+      ),
     );
   }
 
@@ -970,9 +1053,11 @@ class _MushafPageState extends State<MushafPage> {
       SnackBar(
         backgroundColor: const Color(0xFF17352B),
         duration: const Duration(milliseconds: 1600),
-        content: Text(text,
-            textAlign: TextAlign.right,
-            style: const TextStyle(color: Color(0xFFF3EEDF))),
+        content: Text(
+          text,
+          textAlign: TextAlign.right,
+          style: const TextStyle(color: Color(0xFFF3EEDF)),
+        ),
       ),
     );
   }
@@ -996,13 +1081,16 @@ class _MushafPageState extends State<MushafPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const Text('العلامات',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                        color: ivory,
-                        fontSize: 18,
-                        fontFamily: 'Amiri',
-                        height: 1.4)),
+                const Text(
+                  'العلامات',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: ivory,
+                    fontSize: 18,
+                    fontFamily: 'Amiri',
+                    height: 1.4,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 if (marks.isEmpty)
                   const Padding(
@@ -1030,25 +1118,33 @@ class _MushafPageState extends State<MushafPage> {
                             Navigator.of(sheet).pop();
                             _openAt(a.surah, a.ayah);
                           },
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 2),
-                          title: Text(a.text,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                              textDirection: TextDirection.rtl,
-                              style: const TextStyle(
-                                  fontFamily: 'AmiriQuran',
-                                  color: ivory,
-                                  fontSize: 15,
-                                  height: 1.8)),
-                          subtitle: Text(a.reference,
-                              textAlign: TextAlign.right,
-                              style:
-                                  const TextStyle(color: gold, fontSize: 11)),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                          ),
+                          title: Text(
+                            a.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            textDirection: TextDirection.rtl,
+                            style: const TextStyle(
+                              fontFamily: 'AmiriQuran',
+                              color: ivory,
+                              fontSize: 15,
+                              height: 1.8,
+                            ),
+                          ),
+                          subtitle: Text(
+                            a.reference,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(color: gold, fontSize: 11),
+                          ),
                           leading: IconButton(
-                            icon: const Icon(Icons.close_rounded,
-                                color: muted, size: 16),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: muted,
+                              size: 16,
+                            ),
                             onPressed: () async {
                               await Bookmarks.remove(marks[i]);
                               if (sheet.mounted) Navigator.of(sheet).pop();
@@ -1072,8 +1168,16 @@ class _MushafPageState extends State<MushafPage> {
 class MushafSearchPage extends StatefulWidget {
   final QuranText quran;
   final MushafPalette palette;
-  const MushafSearchPage(
-      {super.key, required this.quran, required this.palette});
+
+  /// Only the screenshot harness passes this; the app leaves it null and the
+  /// field starts empty.
+  final String? initialQuery;
+  const MushafSearchPage({
+    super.key,
+    required this.quran,
+    required this.palette,
+    this.initialQuery,
+  });
 
   @override
   State<MushafSearchPage> createState() => _MushafSearchPageState();
@@ -1084,6 +1188,17 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
   final QuranSearchIndex _index = QuranSearchIndex();
   List<SearchHit> _hits = const <SearchHit>[];
   bool _typed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final q = widget.initialQuery;
+    if (q != null && q.trim().isNotEmpty) {
+      _c.text = q;
+      _typed = true;
+      _hits = _index.search(widget.quran, q);
+    }
+  }
 
   @override
   void dispose() {
@@ -1112,9 +1227,10 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[pal.paperTop, pal.paperBottom]),
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[pal.paperTop, pal.paperBottom],
+          ),
         ),
         child: SafeArea(
           child: Column(
@@ -1125,8 +1241,11 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                   children: <Widget>[
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: Icon(Icons.arrow_forward_rounded,
-                          color: pal.gold, size: 20),
+                      icon: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: pal.gold,
+                        size: 20,
+                      ),
                     ),
                     Expanded(
                       child: TextField(
@@ -1136,26 +1255,34 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                         textAlign: TextAlign.right,
                         textDirection: TextDirection.rtl,
                         style: TextStyle(
-                            color: pal.ink, fontFamily: 'Amiri', fontSize: 18),
+                          color: pal.ink,
+                          fontFamily: 'Amiri',
+                          fontSize: 18,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'ابحث في القرآن',
                           hintStyle: TextStyle(
-                              color: pal.ink.withOpacity(.55),
-                              fontFamily: 'Amiri',
-                              fontSize: 16),
+                            color: pal.ink.withOpacity(.55),
+                            fontFamily: 'Amiri',
+                            fontSize: 16,
+                          ),
                           filled: true,
                           fillColor: Colors.white.withOpacity(.04),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(999),
-                            borderSide:
-                                BorderSide(color: gold.withOpacity(.25)),
+                            borderSide: BorderSide(
+                              color: gold.withOpacity(.25),
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(999),
-                            borderSide:
-                                BorderSide(color: gold.withOpacity(.25)),
+                            borderSide: BorderSide(
+                              color: gold.withOpacity(.25),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(999),
@@ -1191,7 +1318,10 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                             textAlign: TextAlign.center,
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
-                                color: muted, fontSize: 13, height: 1.8),
+                              color: muted,
+                              fontSize: 13,
+                              height: 1.8,
+                            ),
                           ),
                         ),
                       )
@@ -1203,25 +1333,30 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
                         itemBuilder: (c, i) {
                           final h = _hits[i];
                           return ListTile(
-                            onTap: () => Navigator.of(context)
-                                .pop((h.ayah.surah, h.ayah.ayah)),
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 4),
-                            title: Text(h.ayah.text,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.right,
-                                textDirection: TextDirection.rtl,
-                                style: TextStyle(
-                                    fontFamily: 'AmiriQuran',
-                                    color: pal.ink,
-                                    fontSize: 17,
-                                    height: 1.9)),
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pop((h.ayah.surah, h.ayah.ayah)),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                            ),
+                            title: Text(
+                              h.ayah.text,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: 'AmiriQuran',
+                                color: pal.ink,
+                                fontSize: 17,
+                                height: 1.9,
+                              ),
+                            ),
                             subtitle: Text(
-                                '${h.ayah.reference} · صفحة ${arDigits(h.page)}',
-                                textAlign: TextAlign.right,
-                                style:
-                                    TextStyle(color: pal.gold, fontSize: 11)),
+                              '${h.ayah.reference} · صفحة ${arDigits(h.page)}',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(color: pal.gold, fontSize: 11),
+                            ),
                           );
                         },
                       ),
@@ -1245,11 +1380,15 @@ class ReverentScrollPhysics extends ClampingScrollPhysics {
   @override
   ReverentScrollPhysics applyTo(ScrollPhysics? ancestor) =>
       ReverentScrollPhysics(
-          parent: buildParent(ancestor), onFastFling: onFastFling);
+        parent: buildParent(ancestor),
+        onFastFling: onFastFling,
+      );
 
   @override
   Simulation? createBallisticSimulation(
-      ScrollMetrics position, double velocity) {
+    ScrollMetrics position,
+    double velocity,
+  ) {
     if (velocity.abs() > threshold) {
       onFastFling();
       return super.createBallisticSimulation(position, velocity * 0.38);
@@ -1265,19 +1404,22 @@ class _Medallion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF12291F),
-          border: Border.all(color: gold.withOpacity(.45)),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color: gold,
-                fontSize: size * 0.40,
-                fontFamily: 'Amiri',
-                height: 1.0)),
-      );
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: const Color(0xFF12291F),
+      border: Border.all(color: gold.withOpacity(.45)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: gold,
+        fontSize: size * 0.40,
+        fontFamily: 'Amiri',
+        height: 1.0,
+      ),
+    ),
+  );
 }

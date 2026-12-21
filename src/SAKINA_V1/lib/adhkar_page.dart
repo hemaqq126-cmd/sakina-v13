@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +45,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
   int _index = 0;
   bool _full = false;
   final ScrollController _scroll = ScrollController();
+  Timer? _advance;
 
   static const List<List<AdhkarItem>> _sets = <List<AdhkarItem>>[
     morningAdhkar,
@@ -81,6 +84,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
   }
 
   void _go(int delta) {
+    _advance?.cancel();
     final next = (_index + delta).clamp(0, _items.length - 1);
     if (next == _index) return;
     setState(() => _index = next);
@@ -89,12 +93,29 @@ class _AdhkarPageState extends State<AdhkarPage> {
   }
 
   /// One tap on the big counter: adds one, never past the dhikr's count.
+  ///
+  /// When the tap finishes the dhikr, the next one comes up by itself a beat
+  /// later, so the whole set is one run of taps and «التالي» is only there for
+  /// going back or skipping. The beat lets the ring close and the count read
+  /// its last number before the card changes under his finger.
   void _tap(bool done) {
     if (done) return;
-    widget.onCount(_key, (_count + 1).clamp(0, _item.count), _item.count);
+    final next = (_count + 1).clamp(0, _item.count);
+    widget.onCount(_key, next, _item.count);
+    if (next >= _item.count) _armAdvance();
+  }
+
+  void _armAdvance() {
+    _advance?.cancel();
+    _advance = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      if (_index >= _items.length - 1) return; // the last one stays put
+      _go(1);
+    });
   }
 
   void _setList(int list) {
+    _advance?.cancel();
     setState(() {
       _list = list;
       _index = 0;
@@ -114,6 +135,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
 
   @override
   void dispose() {
+    _advance?.cancel();
     _scroll.dispose();
     super.dispose();
   }

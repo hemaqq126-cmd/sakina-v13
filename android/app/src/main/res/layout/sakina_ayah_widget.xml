@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One ayah, the same one all day, with a quiet × to clear it. -->
+<!-- The verse card, large (4x3): the ayah in gold on the deep emerald with its
+     surah and ayah under it, the way the card reads inside the app. A quiet ×
+     clears it until tomorrow. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/a_root"
     android:layout_width="match_parent"
@@ -10,8 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:gravity="center_vertical"
-        android:padding="12dp">
+        android:gravity="center"
+        android:padding="16dp">
 
         <TextView
             android:id="@+id/a_text"
@@ -19,21 +21,21 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/amiri"
             android:textColor="#D2B477"
-            android:textSize="15sp"
-            android:lineSpacingExtra="3dp"
-            android:maxLines="4"
+            android:textSize="19sp"
+            android:lineSpacingExtra="4dp"
+            android:maxLines="5"
             android:ellipsize="end"
             android:gravity="center"
             android:textDirection="rtl"
-            android:text="بِسْمِ ٱللَّهِ" />
+            android:text="…" />
 
         <TextView
             android:id="@+id/a_ref"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="10dp"
             android:textColor="#AFB9AE"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:gravity="center"
             android:textDirection="rtl"
             android:text="" />

@@ -11,8 +11,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/services.dart' show FontLoader;
 
 import 'adhkar_page.dart' show AdhkarPage, appPalette;
+import 'mushaf.dart' show MushafPage, MushafSearchPage;
 import 'mushaf_pages.dart' show arDigits;
-import 'mushaf_sheet.dart' show MushafTheme;
+import 'mushaf_sheet.dart' show MushafPalette, MushafTheme;
+import 'quran.dart';
 
 Future<void> _loadFonts() async {
   // A custom entry does not get the app's fonts automatically on web; without
@@ -33,6 +35,25 @@ void main() async {
   final mode = q['mode'] ?? 'adhkar';
   if (mode == 'dir') {
     runApp(_DirApp(dir: int.tryParse(q['d'] ?? '1') ?? 1));
+  } else if (mode == 'index' || mode == 'search') {
+    final theme = switch (q['pal']) {
+      'cream' => MushafTheme.cream,
+      'navy' => MushafTheme.navy,
+      _ => MushafTheme.green,
+    };
+    appPalette.value = theme;
+    final quran = QuranText.parse(
+      await rootBundle.loadString('assets/quran/quran_uthmani.txt'),
+      await rootBundle.loadString('assets/quran/quran-data.xml'),
+    );
+    runApp(
+      _MushafApp(
+        mode: mode,
+        theme: theme,
+        quran: quran,
+        query: q['q'] ?? 'الرحمن',
+      ),
+    );
   } else {
     appPalette.value = switch (q['pal']) {
       'cream' => MushafTheme.cream,
@@ -42,15 +63,21 @@ void main() async {
     final list = int.tryParse(q['list'] ?? '0') ?? 0;
     final i = int.tryParse(q['i'] ?? '0') ?? 0;
     final taps = int.tryParse(q['taps'] ?? '0') ?? 0;
-    runApp(_AdhkarApp(list: list, index: i, full: q['full'] == '1', taps: taps));
+    runApp(
+      _AdhkarApp(list: list, index: i, full: q['full'] == '1', taps: taps),
+    );
   }
 }
 
 class _AdhkarApp extends StatelessWidget {
   final int list, index, taps;
   final bool full;
-  const _AdhkarApp(
-      {required this.list, required this.index, required this.full, required this.taps});
+  const _AdhkarApp({
+    required this.list,
+    required this.index,
+    required this.full,
+    required this.taps,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +94,9 @@ class _AdhkarApp extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: AdhkarPage(
-          done: done,
-          onCount: (_, __, ___) {},
-          onReset: () {},
+            done: done,
+            onCount: (_, __, ___) {},
+            onReset: () {},
             initialList: list,
             initialIndex: index,
             initialFull: full,
@@ -106,15 +133,22 @@ class _DirApp extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(28, 18, 28, 10),
                     child: Row(
                       children: <Widget>[
-                        Text('الاتجاه ${arDigits(dir)}',
-                            style: const TextStyle(
-                                fontSize: 22,
-                                color: Color(0xFF2B3A31),
-                                fontWeight: FontWeight.w700)),
+                        Text(
+                          'الاتجاه ${arDigits(dir)}',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            color: Color(0xFF2B3A31),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(width: 14),
-                        Text(d.blurb,
-                            style: TextStyle(
-                                fontSize: 14, color: Colors.black.withOpacity(.5))),
+                        Text(
+                          d.blurb,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.black.withOpacity(.5),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -143,49 +177,64 @@ class _DirApp extends StatelessWidget {
   }
 
   Widget _frame(Widget child) => Container(
-        width: 300,
-        height: 666,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: <BoxShadow>[
-            BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 8)),
-          ],
+    width: 300,
+    height: 666,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(26),
+      boxShadow: <BoxShadow>[
+        BoxShadow(
+          color: Colors.black.withOpacity(.18),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
         ),
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(width: 412, height: 915, child: child),
-        ),
-      );
+      ],
+    ),
+    child: FittedBox(
+      fit: BoxFit.cover,
+      child: SizedBox(width: 412, height: 915, child: child),
+    ),
+  );
 
   Widget _iconTile(_Style s) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Container(
-            width: 210,
-            height: 210,
-            decoration: BoxDecoration(
-              color: s.iconBg,
-              borderRadius: BorderRadius.circular(46),
-              border: s.iconBorder == null ? null : Border.all(color: s.iconBorder!, width: 1.4),
-              boxShadow: <BoxShadow>[
-                BoxShadow(color: Colors.black.withOpacity(.16), blurRadius: 16, offset: const Offset(0, 7)),
-              ],
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Container(
+        width: 210,
+        height: 210,
+        decoration: BoxDecoration(
+          color: s.iconBg,
+          borderRadius: BorderRadius.circular(46),
+          border: s.iconBorder == null
+              ? null
+              : Border.all(color: s.iconBorder!, width: 1.4),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withOpacity(.16),
+              blurRadius: 16,
+              offset: const Offset(0, 7),
             ),
-            alignment: Alignment.center,
-            child: Text('تذكير',
-                style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 108,
-                    height: 1.0,
-                    color: s.iconInk,
-                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          'تذكير',
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: 108,
+            height: 1.0,
+            color: s.iconInk,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(height: 12),
-          Text('الأيقونة',
-              style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(.45))),
-        ],
-      );
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        'الأيقونة',
+        style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(.45)),
+      ),
+    ],
+  );
 }
 
 Future<List<String>> _ayahs() async {
@@ -203,8 +252,22 @@ Future<List<String>> _ayahs() async {
 
 class _Style {
   final String blurb;
-  final Color page, ink, muted, accent, card, cardBorder, tabBar, tabInk,
-      iconBg, iconInk, mushafPaper, mushafInk, bannerBg, bannerInk, cardInk, cardAccent;
+  final Color page,
+      ink,
+      muted,
+      accent,
+      card,
+      cardBorder,
+      tabBar,
+      tabInk,
+      iconBg,
+      iconInk,
+      mushafPaper,
+      mushafInk,
+      bannerBg,
+      bannerInk,
+      cardInk,
+      cardAccent;
   final Color? iconBorder;
   final bool cardIsWhite;
   const _Style({
@@ -294,15 +357,20 @@ class _HomeMock extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
-                  Text('تذكير',
-                      style: TextStyle(
-                          fontFamily: 'Amiri',
-                          fontSize: 42,
-                          height: 1.0,
-                          fontWeight: FontWeight.w700,
-                          color: s.accent)),
-                  Text('الأحد ٢٠ ديسمبر',
-                      style: TextStyle(fontSize: 13, color: s.muted)),
+                  Text(
+                    'تذكير',
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 42,
+                      height: 1.0,
+                      fontWeight: FontWeight.w700,
+                      color: s.accent,
+                    ),
+                  ),
+                  Text(
+                    'الأحد ٢٠ ديسمبر',
+                    style: TextStyle(fontSize: 13, color: s.muted),
+                  ),
                 ],
               ),
             ),
@@ -311,24 +379,31 @@ class _HomeMock extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('الصلاة الجاية',
-                      style: TextStyle(fontSize: 14, color: s.muted)),
+                  Text(
+                    'الصلاة الجاية',
+                    style: TextStyle(fontSize: 14, color: s.muted),
+                  ),
                   const SizedBox(height: 4),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      Text('العصر',
-                          style: TextStyle(
-                              fontFamily: 'Amiri',
-                              fontSize: 54,
-                              height: 1.0,
-                              fontWeight: FontWeight.w700,
-                              color: onGreen ? s.ink : s.accent)),
+                      Text(
+                        'العصر',
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 54,
+                          height: 1.0,
+                          fontWeight: FontWeight.w700,
+                          color: onGreen ? s.ink : s.accent,
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Text('٢:٣٧ م',
-                            style: TextStyle(fontSize: 20, color: s.muted)),
+                        child: Text(
+                          '٢:٣٧ م',
+                          style: TextStyle(fontSize: 20, color: s.muted),
+                        ),
                       ),
                     ],
                   ),
@@ -339,7 +414,10 @@ class _HomeMock extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 10,
+                ),
                 decoration: BoxDecoration(
                   color: onGreen ? s.card : s.card,
                   borderRadius: BorderRadius.circular(16),
@@ -357,14 +435,22 @@ class _HomeMock extends StatelessWidget {
                     ])
                       Column(
                         children: <Widget>[
-                          Text(t[0],
-                              style: TextStyle(fontSize: 12, color: s.cardInk.withOpacity(.55))),
+                          Text(
+                            t[0],
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: s.cardInk.withOpacity(.55),
+                            ),
+                          ),
                           const SizedBox(height: 3),
-                          Text(t[1],
-                              style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: s.cardAccent)),
+                          Text(
+                            t[1],
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: s.cardAccent,
+                            ),
+                          ),
                         ],
                       ),
                   ],
@@ -377,11 +463,18 @@ class _HomeMock extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('وردك النهاردة',
-                      style: TextStyle(fontSize: 14, color: s.muted)),
+                  Text(
+                    'وردك النهاردة',
+                    style: TextStyle(fontSize: 14, color: s.muted),
+                  ),
                   const SizedBox(height: 6),
-                  Text('٢١ صفحة — من صفحة ١ لـ ٢١',
-                      style: TextStyle(fontSize: 19, color: onGreen ? s.ink : s.ink)),
+                  Text(
+                    '٢١ صفحة — من صفحة ١ لـ ٢١',
+                    style: TextStyle(
+                      fontSize: 19,
+                      color: onGreen ? s.ink : s.ink,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -395,12 +488,15 @@ class _HomeMock extends StatelessWidget {
                   color: onGreen ? s.card : s.accent,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Text('ابدأ الورد',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: onGreen ? s.cardAccent : Colors.white)),
+                child: Text(
+                  'ابدأ الورد',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: onGreen ? s.cardAccent : Colors.white,
+                  ),
+                ),
               ),
             ),
             const Spacer(),
@@ -416,17 +512,23 @@ class _HomeMock extends StatelessWidget {
                 ),
                 child: Column(
                   children: <Widget>[
-                    Text('آية اليوم',
-                        style: TextStyle(fontSize: 12, color: s.cardInk.withOpacity(.5))),
+                    Text(
+                      'آية اليوم',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: s.cardInk.withOpacity(.5),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       ayahs.isEmpty ? '' : ayahs[0],
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontFamily: 'AmiriQuran',
-                          fontSize: 23,
-                          height: 1.9,
-                          color: s.cardAccent),
+                        fontFamily: 'AmiriQuran',
+                        fontSize: 23,
+                        height: 1.9,
+                        color: s.cardAccent,
+                      ),
                     ),
                   ],
                 ),
@@ -438,10 +540,14 @@ class _HomeMock extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text('الختمة · ٠ من ٦٠٤',
-                      style: TextStyle(fontSize: 13, color: s.muted)),
-                  Text('٤ أيام متواصلة',
-                      style: TextStyle(fontSize: 13, color: s.muted)),
+                  Text(
+                    'الختمة · ٠ من ٦٠٤',
+                    style: TextStyle(fontSize: 13, color: s.muted),
+                  ),
+                  Text(
+                    '٤ أيام متواصلة',
+                    style: TextStyle(fontSize: 13, color: s.muted),
+                  ),
                 ],
               ),
             ),
@@ -452,13 +558,22 @@ class _HomeMock extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: <Widget>[
-                  for (final t in <String>['المواقيت', 'المصحف', 'الأذكار', 'السبحة', 'الإعدادات'])
+                  for (final t in <String>[
+                    'المواقيت',
+                    'المصحف',
+                    'الأذكار',
+                    'السبحة',
+                    'الإعدادات',
+                  ])
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
                         Icon(Icons.circle_outlined, size: 19, color: s.tabInk),
                         const SizedBox(height: 3),
-                        Text(t, style: TextStyle(fontSize: 10, color: s.tabInk)),
+                        Text(
+                          t,
+                          style: TextStyle(fontSize: 10, color: s.tabInk),
+                        ),
                       ],
                     ),
                 ],
@@ -495,13 +610,16 @@ class _MushafMock extends StatelessWidget {
                     ? Border.all(color: s.bannerInk.withOpacity(.35))
                     : null,
               ),
-              child: Text('سورة القلم · الجزء ٢٩',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontFamily: 'Amiri',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: s.bannerInk)),
+              child: Text(
+                'سورة القلم · الجزء ٢٩',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: s.bannerInk,
+                ),
+              ),
             ),
             const Spacer(),
             Padding(
@@ -511,19 +629,62 @@ class _MushafMock extends StatelessWidget {
                 textAlign: TextAlign.center,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
-                    fontFamily: 'AmiriQuran',
-                    fontSize: 25,
-                    height: 2.0,
-                    color: s.mushafInk),
+                  fontFamily: 'AmiriQuran',
+                  fontSize: 25,
+                  height: 2.0,
+                  color: s.mushafInk,
+                ),
               ),
             ),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.only(bottom: 22),
-              child: Text('٥٢٨',
-                  style: TextStyle(fontSize: 14, color: s.mushafInk.withOpacity(.55))),
+              child: Text(
+                '٥٢٨',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: s.mushafInk.withOpacity(.55),
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------------------- mushaf stills
+
+class _MushafApp extends StatelessWidget {
+  final String mode;
+  final MushafTheme theme;
+  final QuranText quran;
+  final String query;
+  const _MushafApp({
+    required this.mode,
+    required this.theme,
+    required this.quran,
+    required this.query,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = MushafPalette.of(theme);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, fontFamily: 'Amiri'),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Material(
+          color: pal.paperTop,
+          child: mode == 'search'
+              ? MushafSearchPage(
+                  quran: quran,
+                  palette: pal,
+                  initialQuery: query,
+                )
+              : MushafPage(quran: quran, initialTheme: theme),
         ),
       ),
     );

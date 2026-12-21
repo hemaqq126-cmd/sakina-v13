@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_label">الصلاة الجاية</string>
+    <string name="widget_label">آية اليوم</string>
     <string name="widget_clear">إخفاء آية اليوم</string>
     <string name="widget_ayah_label">آية اليوم</string>
+    <string name="widget_ayah_desc">آية اليوم في بطاقة دهبية على الأخضر الغامق، وتفتح التطبيق لما تدوس عليها.</string>
 </resources>
