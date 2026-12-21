@@ -11,7 +11,7 @@ const String appDownloadLink =
     'https://hemaqq126-cmd.github.io/sakina-v13/';
 
 /// Short, in his own voice: what it is, that it costs nothing, and the link.
-const String appShareMessage = 'ذكر — تسبيح وأذكار ومصحف كامل، '
+const String appShareMessage = 'تذكير — تسبيح وأذكار ومصحف كامل، '
     'بيشتغل من غير نت ولا إعلانات.\n'
     'نزّلها من هنا:\n'
     '$appDownloadLink';
@@ -21,7 +21,7 @@ const String appShareMessage = 'ذكر — تسبيح وأذكار ومصحف ك
 Future<void> shareSakina(BuildContext context) async {
   try {
     await SharePlus.instance.share(
-      ShareParams(text: appShareMessage, subject: 'ذكر — تسبيح وأذكار ومصحف كامل'),
+      ShareParams(text: appShareMessage, subject: 'تذكير — تسبيح وأذكار ومصحف كامل'),
     );
   } catch (_) {
     if (!context.mounted) return;

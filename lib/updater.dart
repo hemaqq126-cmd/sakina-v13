@@ -38,8 +38,8 @@ class Updater {
   static const String apkAsset = 'sakina-arm64-v8a.apk';
 
   /// Kept in step with pubspec.yaml by test/updater_test.dart.
-  static const String currentVersion = '1.4.6';
-  static const int currentBuild = 12;
+  static const String currentVersion = '1.4.7';
+  static const int currentBuild = 13;
   static const int versionCodeOffset = 2000;
 
   static int get currentVersionCode => versionCodeOffset + currentBuild;

@@ -13,7 +13,7 @@ void main() {
     // the launch splash holds for 1.5s, then hands over to the app
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump(const Duration(milliseconds: 60));
-    expect(find.text('ذكر'), findsOneWidget);
+    expect(find.text('تذكير'), findsOneWidget);
     expect(find.text('الصلاة الجاية'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

@@ -173,7 +173,7 @@ class _DirApp extends StatelessWidget {
               ],
             ),
             alignment: Alignment.center,
-            child: Text('ذكر',
+            child: Text('تذكير',
                 style: TextStyle(
                     fontFamily: 'Amiri',
                     fontSize: 108,
@@ -294,7 +294,7 @@ class _HomeMock extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
-                  Text('ذكر',
+                  Text('تذكير',
                       style: TextStyle(
                           fontFamily: 'Amiri',
                           fontSize: 42,

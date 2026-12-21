@@ -20,6 +20,7 @@ class AdhkarPage extends StatefulWidget {
   final Map<String, int> done;
   final void Function(String key, int count, int target) onCount;
   final VoidCallback onReset;
+
   /// Only the screenshot harness passes these; the app leaves them null and
   /// the page restores its own position from the saved prefs.
   final int? initialList, initialIndex;
@@ -170,7 +171,8 @@ class _AdhkarPageState extends State<AdhkarPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: _list == i ? p.gold.withOpacity(.18) : Colors.transparent,
+                  color:
+                      _list == i ? p.gold.withOpacity(.18) : Colors.transparent,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                       color: p.gold.withOpacity(_list == i ? .7 : .28)),
@@ -263,44 +265,45 @@ class _AdhkarPageState extends State<AdhkarPage> {
         child: Scrollbar(
           controller: _scroll,
           child: LayoutBuilder(
-            builder: (BuildContext ctx, BoxConstraints c) => SingleChildScrollView(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: c.maxHeight - 36),
-              child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  _item.text,
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: _item.text.length > 500 ? 17 : 21,
-                    height: 1.95,
-                    color: p.ink,
-                  ),
-                ),
-                if (_full) ...<Widget>[
-                  const SizedBox(height: 16),
-                  Divider(color: p.gold.withOpacity(.25), height: 1),
-                  const SizedBox(height: 12),
-                  Text(
-                    _item.source,
-                    textAlign: TextAlign.right,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.8,
-                      color: p.ink.withOpacity(.62),
+            builder: (BuildContext ctx, BoxConstraints c) =>
+                SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: c.maxHeight - 36),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      _item.text,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: _item.text.length > 500 ? 17 : 21,
+                        height: 1.95,
+                        color: p.ink,
+                      ),
                     ),
-                  ),
-                ],
-              ],
+                    if (_full) ...<Widget>[
+                      const SizedBox(height: 16),
+                      Divider(color: p.gold.withOpacity(.25), height: 1),
+                      const SizedBox(height: 12),
+                      Text(
+                        _item.source,
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.8,
+                          color: p.ink.withOpacity(.62),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            ),
-          ),
           ),
         ),
       ),
@@ -315,7 +318,8 @@ class _AdhkarPageState extends State<AdhkarPage> {
       children: <Widget>[
         Text(value,
             textDirection: TextDirection.rtl,
-            style: TextStyle(color: p.gold, fontSize: 15, fontWeight: FontWeight.w600)),
+            style: TextStyle(
+                color: p.gold, fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         Text(label,
             textDirection: TextDirection.rtl,
@@ -330,8 +334,10 @@ class _AdhkarPageState extends State<AdhkarPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          _metric(p, 'إجمالي الأذكار', '${arDigits(_setDone)}/${arDigits(_items.length)}'),
-          _metric(p, 'عدد مرات الذكر', '${arDigits(_count)} من ${arDigits(_item.count)}'),
+          _metric(p, 'إجمالي الأذكار',
+              '${arDigits(_setDone)} من ${arDigits(_items.length)}'),
+          _metric(p, 'عدد مرات الذكر',
+              '${arDigits(_count)} من ${arDigits(_item.count)}'),
         ],
       ),
     );
@@ -353,11 +359,20 @@ class _AdhkarPageState extends State<AdhkarPage> {
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Text('${arDigits(_count)} / ${arDigits(_item.count)}',
-                    style: TextStyle(color: p.gold, fontSize: 26, fontWeight: FontWeight.w600)),
+                // «0 / 1» inside an RTL paragraph is reordered by bidi and
+                // reads as «1 / 0»: the counter looked like it was one ahead of
+                // «عدد مرات الذكر» beside it. The same «x من y» wording in both
+                // places cannot be read two ways.
+                Text('${arDigits(_count)} من ${arDigits(_item.count)}',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                        color: p.gold,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text('دوس',
-                    style: TextStyle(color: p.ink.withOpacity(.55), fontSize: 11)),
+                    style:
+                        TextStyle(color: p.ink.withOpacity(.55), fontSize: 11)),
               ],
             ),
           ],
@@ -378,18 +393,22 @@ class _AdhkarPageState extends State<AdhkarPage> {
         children: <Widget>[
           TextButton.icon(
             onPressed: atStart ? null : () => _go(-1),
-            icon: Icon(Icons.chevron_right, color: atStart ? disabled : p.gold, size: 18),
+            icon: Icon(Icons.chevron_right,
+                color: atStart ? disabled : p.gold, size: 18),
             label: Text('السابق',
-                style: TextStyle(color: atStart ? disabled : p.gold, fontSize: 13)),
+                style: TextStyle(
+                    color: atStart ? disabled : p.gold, fontSize: 13)),
           ),
           Text('${arDigits(_index + 1)} / ${arDigits(_items.length)}',
               textDirection: TextDirection.ltr,
               style: TextStyle(color: p.ink.withOpacity(.5), fontSize: 12)),
           TextButton.icon(
             onPressed: atEnd ? null : () => _go(1),
-            icon: Icon(Icons.chevron_left, color: atEnd ? disabled : p.gold, size: 18),
+            icon: Icon(Icons.chevron_left,
+                color: atEnd ? disabled : p.gold, size: 18),
             label: Text('التالي',
-                style: TextStyle(color: atEnd ? disabled : p.gold, fontSize: 13)),
+                style:
+                    TextStyle(color: atEnd ? disabled : p.gold, fontSize: 13)),
           ),
         ],
       ),

@@ -108,7 +108,7 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
           children: [
             Row(
               children: [
-                const Text('ذكر',
+                const Text('تذكير',
                     style: TextStyle(
                         color: ivory,
                         fontSize: 23,

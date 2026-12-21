@@ -41,7 +41,7 @@ class SakinaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'ذكر',
+        title: 'تذكير',
         builder: (context, child) => Directionality(
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox.shrink()),
@@ -140,7 +140,7 @@ class _Splash extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text('ذكر',
+              Text('تذكير',
                   style: TextStyle(
                       fontFamily: 'Amiri',
                       fontSize: 92,
@@ -443,7 +443,7 @@ class _SakinaShellState extends State<SakinaShell>
       final t = line.replaceAll(RegExp(r'^[#*\-\s]+'), '').trim();
       if (t.isNotEmpty) return t;
     }
-    return 'نسخة أحدث من ذكر.';
+    return 'نسخة أحدث من تذكير.';
   }
 
   Future<void> _offerUpdate(UpdateInfo info) async {
@@ -520,7 +520,7 @@ class _SakinaShellState extends State<SakinaShell>
       closeBar();
       final allowed = await NativeBridge.canInstallPackages();
       if (!allowed) {
-        _snack('محتاج تسمح لذكر إنها تنصّب تحديثات، هفتحلك الإعدادات.');
+        _snack('محتاج تسمح لتذكير إنها تنصّب تحديثات، هفتحلك الإعدادات.');
         await NativeBridge.openInstallSettings();
         return;
       }
@@ -1308,7 +1308,7 @@ class _SettingsPage extends StatelessWidget {
                   textAlign: TextAlign.right, style: TextStyle(color: muted))),
           const ListTile(
               leading: Icon(Icons.info_outline, color: gold),
-              title: Text('عن ذكر',
+              title: Text('عن تذكير',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
               subtitle: Text(
                   'رفيق بسيط لذكر الله ومواقيت الصلاة والمصحف. من غير حساب ومن غير إعلانات، وكل حاجة بتشتغل من غير نت — التلاوة والتحديث بس هما اللي بيحتاجوا إنترنت.',

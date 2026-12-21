@@ -104,7 +104,8 @@ class _MushafPageState extends State<MushafPage> {
       c.jumpToPage(_indexOfPage(target));
     } else {
       _pages?.dispose();
-      setState(() => _pages = PageController(initialPage: _indexOfPage(target)));
+      setState(
+          () => _pages = PageController(initialPage: _indexOfPage(target)));
     }
   }
 
@@ -286,7 +287,8 @@ class _MushafPageState extends State<MushafPage> {
                 }
                 setState(() => _inReading = false);
               },
-              icon: Icon(Icons.arrow_forward_rounded, color: pal.gold, size: 20),
+              icon:
+                  Icon(Icons.arrow_forward_rounded, color: pal.gold, size: 20),
               tooltip: 'رجوع',
             ),
           Expanded(
@@ -317,7 +319,8 @@ class _MushafPageState extends State<MushafPage> {
           IconButton(
             tooltip: 'العلامات',
             onPressed: () => _bookmarksSheet(q),
-            icon: Icon(Icons.bookmark_border_rounded, color: pal.gold, size: 20),
+            icon:
+                Icon(Icons.bookmark_border_rounded, color: pal.gold, size: 20),
           ),
           IconButton(
             tooltip: 'ألوان الصفحة',
@@ -404,7 +407,7 @@ class _MushafPageState extends State<MushafPage> {
   Widget _body(QuranText q, MushafPalette pal) {
     final Widget content;
     if (!_inReading) {
-      content = _index(q);
+      content = _index(q, pal);
     } else if (_pageMode) {
       content = _pageView(q, pal);
     } else {
@@ -423,7 +426,8 @@ class _MushafPageState extends State<MushafPage> {
     return AnimatedBuilder(
       animation: _player,
       builder: (context, _) {
-        if (_player.ref == null && !_downloading) return const SizedBox.shrink();
+        if (_player.ref == null && !_downloading)
+          return const SizedBox.shrink();
         final label = _player.ayah != null
             ? 'سورة ${_player.surah} · آية ${_player.ayah}'
             : (_player.surah != null ? 'سورة ${_player.surah}' : 'التلاوة');
@@ -443,7 +447,8 @@ class _MushafPageState extends State<MushafPage> {
                     : () {
                         if (_player.playing) {
                           _player.pause();
-                        } else if (_player.ayah != null && _player.surah != null) {
+                        } else if (_player.ayah != null &&
+                            _player.surah != null) {
                           _player.play(_player.surah!, _player.ayah!);
                         } else {
                           _player.resume();
@@ -611,9 +616,8 @@ class _MushafPageState extends State<MushafPage> {
                         child: Text(title,
                             textAlign:
                                 arabic ? TextAlign.right : TextAlign.left,
-                            textDirection: arabic
-                                ? TextDirection.rtl
-                                : TextDirection.ltr,
+                            textDirection:
+                                arabic ? TextDirection.rtl : TextDirection.ltr,
                             style: const TextStyle(
                                 fontFamily: 'Amiri',
                                 color: gold,
@@ -647,8 +651,7 @@ class _MushafPageState extends State<MushafPage> {
                       ),
                       const SizedBox(height: 16),
                       Text(footer,
-                          textAlign:
-                              arabic ? TextAlign.right : TextAlign.left,
+                          textAlign: arabic ? TextAlign.right : TextAlign.left,
                           style: const TextStyle(color: muted, fontSize: 11)),
                     ],
                   ),
@@ -662,17 +665,22 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   // ------------------------------------------------------------------ index
-  Widget _index(QuranText q) {
+  Widget _index(QuranText q, MushafPalette pal) {
+    // The list sits on the mushaf's own paper, so it has to be written in the
+    // paper's ink. It used to use the app frame's ivory and muted, which are
+    // cream on cream on the cream page: the surah names all but vanished.
+    final nameInk = pal.ink;
+    final subInk = Color.alphaBlend(pal.ink.withOpacity(.62), pal.paperTop);
     return Column(
       children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 2, 20, 6),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
           child: Row(
             children: <Widget>[
               Expanded(
                 child: Text('١١٤ سورة',
                     textAlign: TextAlign.right,
-                    style: TextStyle(color: muted, fontSize: 12)),
+                    style: TextStyle(color: subInk, fontSize: 12)),
               ),
             ],
           ),
@@ -682,7 +690,7 @@ class _MushafPageState extends State<MushafPage> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
             itemCount: q.surahs.length,
             separatorBuilder: (_, __) =>
-                Divider(height: 1, color: gold.withOpacity(.08)),
+                Divider(height: 1, color: pal.gold.withOpacity(.14)),
             itemBuilder: (c, i) {
               final s = q.surahs[i];
               return ListTile(
@@ -694,16 +702,16 @@ class _MushafPageState extends State<MushafPage> {
                 leading: _Medallion('${s.index}', size: 34),
                 title: Text(s.name,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontFamily: 'Amiri',
-                        color: ivory,
+                        color: nameInk,
                         fontSize: 21,
                         height: 1.4)),
                 subtitle: Text(
                     '${s.origin} · ${arDigits(s.ayahs)} آية · ص ${arDigits(pageOfAyah(s.index, 1))}',
                     textAlign: TextAlign.right,
-                    style: const TextStyle(color: muted, fontSize: 11)),
-                trailing: const Icon(Icons.chevron_left, color: gold, size: 18),
+                    style: TextStyle(color: subInk, fontSize: 11)),
+                trailing: Icon(Icons.chevron_left, color: pal.gold, size: 18),
               );
             },
           ),
@@ -909,8 +917,8 @@ class _MushafPageState extends State<MushafPage> {
                   icon: Icons.copy_rounded,
                   label: 'نسخ الآية',
                   onTap: () async {
-                    await Clipboard.setData(ClipboardData(
-                        text: '${a.text}\n${a.reference}'));
+                    await Clipboard.setData(
+                        ClipboardData(text: '${a.text}\n${a.reference}'));
                     if (sheet.mounted) Navigator.of(sheet).pop();
                     if (mounted) _toast('تم النسخ');
                   },
@@ -931,7 +939,8 @@ class _MushafPageState extends State<MushafPage> {
                   onTap: () async {
                     await Bookmarks.toggle(a.surah, a.ayah);
                     if (sheet.mounted) Navigator.of(sheet).pop();
-                    if (mounted) _toast(saved ? 'اتشالت العلامة' : 'اتحفظت علامة');
+                    if (mounted)
+                      _toast(saved ? 'اتشالت العلامة' : 'اتحفظت علامة');
                   },
                 ),
               ],
@@ -1035,8 +1044,8 @@ class _MushafPageState extends State<MushafPage> {
                                   height: 1.8)),
                           subtitle: Text(a.reference,
                               textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                  color: gold, fontSize: 11)),
+                              style:
+                                  const TextStyle(color: gold, fontSize: 11)),
                           leading: IconButton(
                             icon: const Icon(Icons.close_rounded,
                                 color: muted, size: 16),
@@ -1092,125 +1101,133 @@ class _MushafSearchPageState extends State<MushafSearchPage> {
   @override
   Widget build(BuildContext context) {
     final pal = widget.palette;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[pal.paperTop, pal.paperBottom]),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-              child: Row(
-                children: <Widget>[
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.arrow_forward_rounded,
-                        color: pal.gold, size: 20),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _c,
-                      autofocus: true,
-                      onChanged: _run,
-                      textAlign: TextAlign.right,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                          color: pal.ink, fontFamily: 'Amiri', fontSize: 18),
-                      decoration: InputDecoration(
-                        hintText: 'ابحث في القرآن',
-                        hintStyle: TextStyle(
-                            color: pal.ink.withOpacity(.55),
-                            fontFamily: 'Amiri',
-                            fontSize: 16),
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(.04),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide(
-                              color: gold.withOpacity(.25)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide(
-                              color: gold.withOpacity(.25)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide(
-                              color: gold.withOpacity(.6)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_typed)
+    // This page is pushed as a bare route, so nothing above it supplies a
+    // Material. A TextField and a ListTile both require one: without it every
+    // row threw while building and the release APK painted its error box, the
+    // flat grey sheet he sent. The Material is transparent, so the paper
+    // gradient below is still what shows.
+    return Material(
+      color: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[pal.paperTop, pal.paperBottom]),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: <Widget>[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                 child: Row(
                   children: <Widget>[
-                    Text(
-                      _hits.isEmpty
-                          ? 'مفيش نتيجة'
-                          : '${arDigits(_hits.length)} نتيجة',
-                      style: const TextStyle(color: muted, fontSize: 11),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(Icons.arrow_forward_rounded,
+                          color: pal.gold, size: 20),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _c,
+                        autofocus: true,
+                        onChanged: _run,
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                            color: pal.ink, fontFamily: 'Amiri', fontSize: 18),
+                        decoration: InputDecoration(
+                          hintText: 'ابحث في القرآن',
+                          hintStyle: TextStyle(
+                              color: pal.ink.withOpacity(.55),
+                              fontFamily: 'Amiri',
+                              fontSize: 16),
+                          filled: true,
+                          fillColor: Colors.white.withOpacity(.04),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide:
+                                BorderSide(color: gold.withOpacity(.25)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide:
+                                BorderSide(color: gold.withOpacity(.25)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: BorderSide(color: gold.withOpacity(.6)),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            Expanded(
-              child: _hits.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'اكتب كلمة أو أكتر من غير تشكيل.\nمثال: الرحمن، الصبر، يسر',
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                              color: muted, fontSize: 13, height: 1.8),
-                        ),
+              if (_typed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        _hits.isEmpty
+                            ? 'مفيش نتيجة'
+                            : '${arDigits(_hits.length)} نتيجة',
+                        style: const TextStyle(color: muted, fontSize: 11),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                      itemCount: _hits.length,
-                      separatorBuilder: (_, __) =>
-                          Divider(height: 1, color: gold.withOpacity(.08)),
-                      itemBuilder: (c, i) {
-                        final h = _hits[i];
-                        return ListTile(
-                          onTap: () => Navigator.of(context)
-                              .pop((h.ayah.surah, h.ayah.ayah)),
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 4),
-                          title: Text(h.ayah.text,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                  fontFamily: 'AmiriQuran',
-                                  color: pal.ink,
-                                  fontSize: 17,
-                                  height: 1.9)),
-                          subtitle: Text(
-                              '${h.ayah.reference} · صفحة ${arDigits(h.page)}',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                  color: pal.gold, fontSize: 11)),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: _hits.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'اكتب كلمة أو أكتر من غير تشكيل.\nمثال: الرحمن، الصبر، يسر',
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(
+                                color: muted, fontSize: 13, height: 1.8),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                        itemCount: _hits.length,
+                        separatorBuilder: (_, __) =>
+                            Divider(height: 1, color: gold.withOpacity(.08)),
+                        itemBuilder: (c, i) {
+                          final h = _hits[i];
+                          return ListTile(
+                            onTap: () => Navigator.of(context)
+                                .pop((h.ayah.surah, h.ayah.ayah)),
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 4),
+                            title: Text(h.ayah.text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                    fontFamily: 'AmiriQuran',
+                                    color: pal.ink,
+                                    fontSize: 17,
+                                    height: 1.9)),
+                            subtitle: Text(
+                                '${h.ayah.reference} · صفحة ${arDigits(h.page)}',
+                                textAlign: TextAlign.right,
+                                style:
+                                    TextStyle(color: pal.gold, fontSize: 11)),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
