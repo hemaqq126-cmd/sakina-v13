@@ -16,6 +16,7 @@ on:
       - 'favicon.png'
       - 'icon-dhikr.png'
       - 'og-dhikr.png'
+      - 'functions/**'
 
 permissions:
   contents: write
