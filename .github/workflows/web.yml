@@ -107,4 +107,7 @@ jobs:
           git add -A app
           if git diff --cached --quiet; then echo "web build unchanged"; exit 0; fi
           git commit -m "web app build [skip ci]"
+          # main can move while the build runs (a source push, a snapshot); rebase
+          # onto it instead of failing the push with a non-fast-forward
+          git pull --rebase --autostash origin main
           git push
