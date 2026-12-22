@@ -24,6 +24,9 @@ class PrayerHomePage extends StatefulWidget {
   final Widget? wirdCard;
   final Widget? ayahCard;
 
+  /// Web build only: the download badge and the line about what a tab cannot do.
+  final Widget? promoCard;
+
   const PrayerHomePage({
     super.key,
     required this.times,
@@ -40,6 +43,7 @@ class PrayerHomePage extends StatefulWidget {
     required this.onTestAdhan,
     this.wirdCard,
     this.ayahCard,
+    this.promoCard,
   });
 
   @override
@@ -158,6 +162,7 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
             _nextPrayerCard(next, progress),
             const SizedBox(height: 14),
             _timesRow(day, next.key),
+            if (widget.promoCard != null) widget.promoCard!,
             if (widget.wirdCard != null) ...[
               const SizedBox(height: 14),
               widget.wirdCard!,

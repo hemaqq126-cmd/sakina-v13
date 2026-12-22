@@ -1,6 +1,7 @@
 import 'dart:ui' show FontFeature;
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,7 @@ import 'mushaf.dart';
 import 'mushaf_pages.dart';
 import 'pagination.dart';
 import 'native_bridge.dart';
+import 'open_url.dart';
 import 'prayer_home.dart';
 import 'prayer_times.dart';
 import 'quran.dart';
@@ -427,6 +429,12 @@ class _SakinaShellState extends State<SakinaShell>
   /// Asks GitHub whether a newer build exists. Silent unless there is one and
   /// he asks for it: no errors, no dialogs, never blocks the app.
   Future<void> _checkUpdate({bool manual = false}) async {
+    // In a browser there is nothing to install: the manual check goes straight
+    // to the APK, and the automatic one does nothing at all.
+    if (kIsWeb) {
+      if (manual) await openExternal(Updater.downloadUrl);
+      return;
+    }
     if (_updateChecking) return;
     _updateChecking = true;
     final info = await Updater.latest();
@@ -522,7 +530,7 @@ class _SakinaShellState extends State<SakinaShell>
     );
 
     try {
-      final file =
+      final path =
           await Updater.download(info, onProgress: (v) => progress.value = v);
       if (!mounted) return;
       closeBar();
@@ -532,7 +540,7 @@ class _SakinaShellState extends State<SakinaShell>
         await NativeBridge.openInstallSettings();
         return;
       }
-      final ok = await NativeBridge.installApk(file.path);
+      final ok = await NativeBridge.installApk(path);
       if (!ok && mounted) {
         _snack('مش قادر أفتح شاشة التنصيب.');
       }
@@ -760,6 +768,7 @@ class _SakinaShellState extends State<SakinaShell>
           },
         ),
         ayahCard: dailyAyah == null ? null : AyahCard(ayah: dailyAyah!),
+        promoCard: kIsWeb ? const WebDownloadCard() : null,
       ),
       _TasbeehPage(
         count: count,
@@ -878,6 +887,50 @@ class _SakinaShellState extends State<SakinaShell>
                     },
                   ),
               ]),
+        ),
+      );
+}
+
+/// The download badge, and the honest line about what a tab cannot do. Shown
+/// only in the web build, once, at the top of the prayer screen.
+class WebDownloadCard extends StatelessWidget {
+  const WebDownloadCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        decoration: BoxDecoration(
+          color: deep,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const Text('إنت جوه المتصفح',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    color: gold, fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 7),
+            const Text(
+                'المصحف والأذكار والسبحة ومواقيت الصلاة شغّالين هنا. الأذان والودجت والإشعارات في تطبيق الأندرويد بس.',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: muted, fontSize: 13, height: 1.75)),
+            const SizedBox(height: 13),
+            SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: gold, foregroundColor: ink),
+                onPressed: () => openExternal(Updater.downloadUrl),
+                icon: const Icon(Icons.android, size: 20),
+                label: const Text('نزّل التطبيق',
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
         ),
       );
 }

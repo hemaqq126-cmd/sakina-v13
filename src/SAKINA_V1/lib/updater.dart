@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+
+import 'storage.dart';
 
 /// One release of the app, as GitHub describes it.
 class UpdateInfo {
@@ -35,11 +35,19 @@ class UpdateInfo {
 /// the numbers here are kept in the same terms the installed APK reports.
 class Updater {
   static const String repo = 'hemaqq126-cmd/sakina-v13';
-  static const String apkAsset = 'sakina-arm64-v8a.apk';
+
+  /// The release asset the site's button and this updater both point at. It has
+  /// no version in its name on purpose, so the same address keeps working after
+  /// every release.
+  static const String apkAsset = 'tazkeer-arm64-v8a.apk';
+
+  /// Where a browser sends someone who wants the app.
+  static const String downloadUrl =
+      'https://github.com/$repo/releases/latest/download/$apkAsset';
 
   /// Kept in step with pubspec.yaml by test/updater_test.dart.
-  static const String currentVersion = '1.4.9';
-  static const int currentBuild = 15;
+  static const String currentVersion = '1.5.0';
+  static const int currentBuild = 16;
   static const int versionCodeOffset = 2000;
 
   static int get currentVersionCode => versionCodeOffset + currentBuild;
@@ -124,6 +132,18 @@ class Updater {
           break;
         }
       }
+      // The assets were renamed tazkeer-* in 1.4.9; an older release, or a
+      // future rename, still matches on the ABI suffix rather than on nothing.
+      if (apk == null) {
+        for (final a in assets) {
+          final m = a as Map<String, dynamic>;
+          final name = (m['name'] as String?) ?? '';
+          if (name.endsWith('-arm64-v8a.apk')) {
+            apk = m;
+            break;
+          }
+        }
+      }
       if (apk == null) return null;
       final url = apk['browser_download_url'] as String?;
       if (url == null || url.isEmpty) return null;
@@ -143,42 +163,15 @@ class Updater {
     }
   }
 
-  /// Downloads the APK to the app's cache. Progress is 0..1, or -1 when the
-  /// server does not say how big the file is.
-  static Future<File> download(
+  /// Downloads the APK and returns its path. Progress is 0..1, or -1 when the
+  /// server does not say how big the file is. Android only; the browser never
+  /// calls this (there is nothing to install from a tab).
+  static Future<String> download(
     UpdateInfo info, {
     void Function(double progress)? onProgress,
-  }) async {
-    final dir = await getTemporaryDirectory();
-    final target = File('${dir.path}/sakina_update.apk');
-    final part = File('${target.path}.part');
-    final client = http.Client();
-    try {
-      final res = await client
-          .send(http.Request('GET', Uri.parse(info.apkUrl)))
-          .timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) {
-        throw HttpException('status ${res.statusCode}');
-      }
-      final total = res.contentLength ?? info.size;
-      var received = 0;
-      final sink = part.openWrite();
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        received += chunk.length;
-        if (total > 0) onProgress?.call((received / total).clamp(0.0, 1.0));
-      }
-      await sink.close();
-      if (await target.exists()) await target.delete();
-      await part.rename(target.path);
-      return target;
-    } finally {
-      client.close();
-      if (await part.exists()) {
-        try {
-          await part.delete();
-        } catch (_) {}
-      }
-    }
-  }
+  }) =>
+      fetchToDocuments('sakina_update.apk', info.apkUrl, onProgress: (r, t) {
+        final total = t > 0 ? t : info.size;
+        if (total > 0) onProgress?.call((r / total).clamp(0.0, 1.0));
+      });
 }

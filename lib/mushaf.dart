@@ -14,6 +14,7 @@ import 'mushaf_sheet.dart';
 import 'pagination.dart';
 import 'quran.dart';
 import 'quran_search.dart';
+import 'storage.dart';
 import 'tafsir.dart';
 import 'share.dart';
 
@@ -582,12 +583,22 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   Future<void> _downloadSurah(Ayah a) async {
+    if (!canKeepFiles) {
+      // In the browser there is no file store to promise, so the surah streams
+      // from the same address the app would have downloaded.
+      await _player.playSource(Recitation.surahUrl(a.surah),
+          surahNumber: a.surah);
+      if (!mounted) return;
+      final err = _player.error;
+      if (err != null) _toast('$err — جرّب تاني لما يكون النت أحسن');
+      return;
+    }
     setState(() {
       _downloading = true;
       _downloadProgress = 0;
     });
     try {
-      final file = await SurahDownloads.download(
+      final src = await SurahDownloads.download(
         a.surah,
         onProgress: (r, t) {
           if (t > 0 && mounted) {
@@ -598,7 +609,7 @@ class _MushafPageState extends State<MushafPage> {
       if (!mounted) return;
       setState(() => _downloading = false);
       _toast('سورة ${a.surahName} اتحمّلت. هتشتغل من غير نت.');
-      await _player.playLocal(file, surahNumber: a.surah);
+      await _player.playSource(src, surahNumber: a.surah);
     } catch (_) {
       if (!mounted) return;
       setState(() => _downloading = false);

@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
+
+import 'storage.dart';
 
 /// Recitation. The reciter is one constant, so changing him later is one line
 /// and never touches the player.
@@ -30,54 +29,20 @@ class Recitation {
   static String _p(int n) => n.toString().padLeft(3, '0');
 }
 
-/// One surah downloaded to the phone, so it plays with no connection.
+/// One surah kept on the phone, so it plays with no connection. In the browser
+/// nothing is kept: [download] hands back the stream address instead, and
+/// [canKeepFiles] is false so the UI can say so.
 class SurahDownloads {
-  static Future<File?> cached(int surah) async {
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final f = File('${dir.path}/surah_${Recitation._p(surah)}.mp3');
-      return await f.exists() ? f : null;
-    } catch (_) {
-      return null;
-    }
-  }
+  static String _name(int surah) => 'surah_${Recitation._p(surah)}.mp3';
 
-  static Future<File> download(
+  static Future<String?> cached(int surah) => savedPath(_name(surah));
+
+  static Future<String> download(
     int surah, {
     void Function(int received, int total)? onProgress,
-  }) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final target = File('${dir.path}/surah_${Recitation._p(surah)}.mp3');
-    final tmp = File('${target.path}.part');
-    final client = http.Client();
-    try {
-      final res = await client
-          .send(http.Request('GET', Uri.parse(Recitation.surahUrl(surah))))
-          .timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) {
-        throw HttpException('status ${res.statusCode}');
-      }
-      final total = res.contentLength ?? 0;
-      var received = 0;
-      final sink = tmp.openWrite();
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, total);
-      }
-      await sink.close();
-      if (await target.exists()) await target.delete();
-      await tmp.rename(target.path);
-      return target;
-    } finally {
-      client.close();
-      if (await tmp.exists()) {
-        try {
-          await tmp.delete();
-        } catch (_) {}
-      }
-    }
-  }
+  }) =>
+      fetchToDocuments(_name(surah), Recitation.surahUrl(surah),
+          onProgress: onProgress);
 }
 
 /// A small player for one ayah at a time. Every failure is caught: with no
@@ -128,14 +93,17 @@ class AyahPlayer extends ChangeNotifier {
     }
   }
 
-  /// Plays a surah from the file already saved on the phone.
-  Future<void> playLocal(File file, {int? surahNumber}) async {
+  /// Plays a surah from wherever [src] points: a file saved on the phone, or a
+  /// stream address in the browser.
+  Future<void> playSource(String src, {int? surahNumber}) async {
     error = null;
     loading = true;
     notifyListeners();
     try {
       await _player.stop();
-      await _player.play(DeviceFileSource(file.path));
+      final remote = src.startsWith('http');
+      await _player.play(
+          remote ? UrlSource(src) : DeviceFileSource(src));
       playing = true;
       surah = surahNumber;
       ayah = null;
