@@ -46,8 +46,8 @@ class Updater {
       'https://github.com/$repo/releases/latest/download/$apkAsset';
 
   /// Kept in step with pubspec.yaml by test/updater_test.dart.
-  static const String currentVersion = '1.5.1';
-  static const int currentBuild = 17;
+  static const String currentVersion = '1.5.2';
+  static const int currentBuild = 18;
   static const int versionCodeOffset = 2000;
 
   static int get currentVersionCode => versionCodeOffset + currentBuild;

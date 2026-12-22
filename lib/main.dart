@@ -1301,71 +1301,76 @@ class _SettingsPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_left, color: gold),
             onTap: onPickPlace,
           ),
-          ListTile(
-            leading: const Icon(Icons.my_location, color: gold),
-            title: const Text('حدد موقعي دلوقتي',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-            subtitle: const Text('بيحتاج إذن الموقع',
-                textAlign: TextAlign.right, style: TextStyle(color: muted)),
-            onTap: onLocate,
-          ),
-          SwitchListTile(
-            value: adhanOn,
-            onChanged: onAdhan,
-            activeColor: gold,
-            secondary: const Icon(Icons.volume_up_rounded, color: gold),
-            title: const Text('الأذان في وقته',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-            subtitle: const Text('هيأذن من سماعة التلفون في الخمس مواقيت',
-                textAlign: TextAlign.right, style: TextStyle(color: muted)),
-          ),
-          ListTile(
-            leading: Icon(
-                exactGranted ? Icons.check_circle : Icons.error_outline,
-                color: exactGranted ? gold : const Color(0xFFE0A46B)),
-            title: const Text('التنبيهات والمنبهات',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-            subtitle: Text(
-                exactGranted
-                    ? 'مفعّلة — الأذان هيشتغل والتلفون مقفول'
-                    : 'مش مفعّلة — اضغط لتفعيلها',
-                textAlign: TextAlign.right,
-                style: const TextStyle(color: muted)),
-            trailing: exactGranted
-                ? null
-                : TextButton(
-                    onPressed: onFixPermission,
-                    style: TextButton.styleFrom(foregroundColor: gold),
-                    child: const Text('افتح')),
-            onTap: exactGranted ? null : onFixPermission,
-          ),
-          ListTile(
-            leading: const Icon(Icons.play_circle_outline, color: gold),
-            title: const Text('جرّب صوت الأذان',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-            subtitle: const Text('بيشغل الأذان دلوقتي عشان تسمعه',
-                textAlign: TextAlign.right, style: TextStyle(color: muted)),
-            onTap: onTestAdhan,
-          ),
-          const Divider(color: Color(0x334D6959)),
-          SwitchListTile(
-            value: sound,
-            onChanged: onSound,
-            activeColor: gold,
-            secondary: const Icon(Icons.graphic_eq, color: gold),
-            title: const Text('صوت خفيف مع كل تسبيحة',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-            subtitle: const Text('نقرة خشب هادية، تقدر تقفلها',
-                textAlign: TextAlign.right, style: TextStyle(color: muted)),
-          ),
-          SwitchListTile(
-            value: haptics,
-            onChanged: onHaptics,
-            activeColor: gold,
-            secondary: const Icon(Icons.vibration, color: gold),
-            title: const Text('اهتزاز عند التسبيح',
-                textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-          ),
+          // Everything from here to the haptics switch is Android only: a tab
+          // cannot use the phone's GPS, play the adhan, hold an exact alarm or
+          // vibrate, so the browser build does not offer switches that do nothing.
+          if (!kIsWeb) ...[
+            ListTile(
+              leading: const Icon(Icons.my_location, color: gold),
+              title: const Text('حدد موقعي دلوقتي',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('بيحتاج إذن الموقع',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: onLocate,
+            ),
+            SwitchListTile(
+              value: adhanOn,
+              onChanged: onAdhan,
+              activeColor: gold,
+              secondary: const Icon(Icons.volume_up_rounded, color: gold),
+              title: const Text('الأذان في وقته',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('هيأذن من سماعة التلفون في الخمس مواقيت',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+            ),
+            ListTile(
+              leading: Icon(
+                  exactGranted ? Icons.check_circle : Icons.error_outline,
+                  color: exactGranted ? gold : const Color(0xFFE0A46B)),
+              title: const Text('التنبيهات والمنبهات',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: Text(
+                  exactGranted
+                      ? 'مفعّلة — الأذان هيشتغل والتلفون مقفول'
+                      : 'مش مفعّلة — اضغط لتفعيلها',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: muted)),
+              trailing: exactGranted
+                  ? null
+                  : TextButton(
+                      onPressed: onFixPermission,
+                      style: TextButton.styleFrom(foregroundColor: gold),
+                      child: const Text('افتح')),
+              onTap: exactGranted ? null : onFixPermission,
+            ),
+            ListTile(
+              leading: const Icon(Icons.play_circle_outline, color: gold),
+              title: const Text('جرّب صوت الأذان',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('بيشغل الأذان دلوقتي عشان تسمعه',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+              onTap: onTestAdhan,
+            ),
+            const Divider(color: Color(0x334D6959)),
+            SwitchListTile(
+              value: sound,
+              onChanged: onSound,
+              activeColor: gold,
+              secondary: const Icon(Icons.graphic_eq, color: gold),
+              title: const Text('صوت خفيف مع كل تسبيحة',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+              subtitle: const Text('نقرة خشب هادية، تقدر تقفلها',
+                  textAlign: TextAlign.right, style: TextStyle(color: muted)),
+            ),
+            SwitchListTile(
+              value: haptics,
+              onChanged: onHaptics,
+              activeColor: gold,
+              secondary: const Icon(Icons.vibration, color: gold),
+              title: const Text('اهتزاز عند التسبيح',
+                  textAlign: TextAlign.right, style: TextStyle(color: ivory)),
+            ),
+          ],
           // Says what the app actually offers: one white app, and three papers
           // for the mushaf page, changed from the palette button there.
           const ListTile(
@@ -1395,7 +1400,10 @@ class _SettingsPage extends StatelessWidget {
               leading: const Icon(Icons.system_update_alt_rounded, color: gold),
               title: const Text('تحقق من التحديث',
                   textAlign: TextAlign.right, style: TextStyle(color: ivory)),
-              subtitle: const Text('لو فيه نسخة أحدث ينزّلها وينصّبها',
+              subtitle: Text(
+                  kIsWeb
+                      ? 'بيفتح صفحة تنزيل التطبيق'
+                      : 'لو فيه نسخة أحدث ينزّلها وينصّبها',
                   textAlign: TextAlign.right, style: TextStyle(color: muted)),
               onTap: onCheckUpdate),
           ListTile(
