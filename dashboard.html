@@ -28,6 +28,13 @@
 
     section, .hero { background:var(--deep); border:1px solid var(--line); border-radius:20px; padding:20px 18px; margin-bottom:16px; }
     .hero { text-align:center; padding:24px 18px; }
+    .pair { display:flex; gap:14px; margin-bottom:12px; }
+    .pair .half { flex:1; background:var(--deep); border:1px solid var(--line); border-radius:20px; padding:20px 14px; text-align:center; }
+    .pair .lab { font-size:13px; color:var(--muted); margin-bottom:10px; }
+    .pair .n { font-size:44px; line-height:1; color:var(--gold); font-weight:700; }
+    .pair .sub { font-size:11.5px; color:var(--muted); margin-top:9px; line-height:1.8; }
+    @media (max-width:520px) { .pair { flex-direction:column; } }
+    .pairnote { font-size:13px; color:var(--ivory); line-height:1.95; background:var(--deep); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin-bottom:14px; }
     .hero .n { font-size:58px; line-height:1; color:var(--gold); font-weight:700; }
     .hero .cap { font-size:13px; color:var(--muted); margin-top:10px; }
 
@@ -90,10 +97,21 @@
     <p class="stamp" id="stamp">…</p>
   </header>
 
-  <div class="hero">
-    <div class="n" id="total">—</div>
-    <div class="cap">مرة تنزيل للملف، من كل الإصدارات</div>
+  <div class="pair">
+    <div class="half">
+      <div class="lab">فتحوا الصفحة</div>
+      <div class="n" id="pv">—</div>
+      <div class="sub" id="pv-sub">آخر ٣٠ يوم · كلاودفلير</div>
+    </div>
+    <div class="half">
+      <div class="lab">نزّلوا الملف</div>
+      <div class="n" id="total">—</div>
+      <div class="sub" id="stamp">…</div>
+    </div>
   </div>
+  <div class="pairnote">اللي بيفتح الصفحة مش لازم ينزّل، واللي بينزّل مش لازم يفتحها من هنا. الاتنين أرقام عمليات — فتحة صفحة ونقل ملف — مش عدد أشخاص.</div>
+  <div class="cap" id="total-note" style="display:none;color:#E2A38A;text-align:center;font-size:12px;margin:-4px 0 12px"></div>
+  <div class="cap" style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 16px">جيت هاب بيأخّر عدّاد التنزيل دقايق، فلو نزّلت حالًا مش هتلاقي رقمك ظهر على طول.</div>
 
   <section>
     <h2>النسخة الحالية</h2>
@@ -104,7 +122,7 @@
         <div class="d" id="cur-meta">…</div>
       </div>
     </div>
-    <a class="get" id="get" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/sakina-arm64-v8a.apk">نزّل تذكير</a>
+    <a class="get" id="get" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/tazkeer-arm64-v8a.apk">نزّل تذكير</a>
   </section>
 
   <section>
@@ -118,7 +136,7 @@
   </section>
 
   <section>
-    <h2>زيارات صفحة التحميل <span class="hint">— من كلاودفلير، آخر ٣٠ يوم</span></h2>
+    <h2>تفصيل فتحات الصفحة <span class="hint">— البلدان، آخر ٣٠ يوم</span></h2>
     <div id="visits"><div class="empty">…</div></div>
   </section>
 
@@ -179,15 +197,26 @@
     if (isNaN(d)) return '';
     return ar(d.getFullYear()) + '/' + ar(d.getMonth() + 1) + '/' + ar(d.getDate());
   }
+  function arTime(d) {
+    var h = d.getHours(), mi = d.getMinutes();
+    var ampm = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return ar(h12) + ':' + (mi < 10 ? '٠' + ar(mi) : ar(mi)) + ' ' + ampm;
+  }
   function arStamp(iso) {
-    if (!iso) return '';
+    if (!iso) return '…';
     var d = new Date(iso);
-    if (isNaN(d)) return '';
-    var hh = d.getHours(), mm = d.getMinutes();
-    var ap = hh < 12 ? 'ص' : 'م';
-    var h12 = hh % 12; if (h12 === 0) h12 = 12;
-    return 'آخر قراءة: ' + ar(d.getFullYear()) + '/' + ar(d.getMonth() + 1) + '/' + ar(d.getDate()) +
-      ' · ' + ar(h12) + ':' + ar(mm < 10 ? '0' + mm : mm) + ' ' + ap;
+    if (isNaN(d)) return '…';
+    var mins = Math.round((Date.now() - d.getTime()) / 60000);
+    var when;
+    if (mins < 1) when = 'حالًا';
+    else if (mins < 60) when = 'من ' + ar(mins) + ' دقيقة';
+    else {
+      var today = new Date();
+      var sameDay = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+      when = (sameDay ? 'النهارده' : 'يوم ' + arDate(iso)) + ' الساعة ' + arTime(d);
+    }
+    return 'آخر قراءة للأرقام: ' + when;
   }
   function mb(bytes) {
     if (!bytes) return '—';
@@ -239,19 +268,24 @@
       return;
     }
     var days = [];
+    var resets = 0;
     for (var i = 1; i < hist.length; i++) {
-      days.push({ date: hist[i].date, delta: hist[i].total - hist[i - 1].total });
+      var d = hist[i].total - hist[i - 1].total;
+      if (d < 0) { resets++; days.push({ date: hist[i].date, delta: 0, reset: true }); }
+      else days.push({ date: hist[i].date, delta: d });
     }
     var max = 1;
     days.forEach(function (x) { if (x.delta > max) max = x.delta; });
     box.innerHTML = '<div class="days">' + days.map(function (x) {
       var h = Math.max(2, Math.round((x.delta / max) * 104));
       return '<div class="col">' +
-        '<span class="v">' + (x.delta > 0 ? '+' + ar(x.delta) : '٠') + '</span>' +
+        '<span class="v">' + (x.reset ? 'تصفير' : (x.delta > 0 ? '+' + ar(x.delta) : '٠')) + '</span>' +
         '<span class="b" style="height:' + h + 'px"></span>' +
         '<span class="d">' + arDate(x.date + 'T00:00:00') + '</span>' +
         '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      (resets ? '<div class="empty">في يوم مكتوب عليه «تصفير»: ملف نسخة اترفع من جديد باسم جديد، فعدّاده رجع من الصفر. ' +
+        'التنزيلات اللي قبله لسه محفوظة في سجل الأرقام، مش ضايعة.</div>' : '');
   }
 
   var COUNTRIES = {
@@ -267,14 +301,20 @@
 
   function renderVisits(d) {
     var box = document.getElementById('visits');
+    var pvEl = document.getElementById('pv');
+    var subEl = document.getElementById('pv-sub');
     if (!d || !d.ok) {
-      box.innerHTML = '<div class="empty">أرقام الزيارات بتتقرأ على <b>tazkeerquran.pages.dev</b> بس.</div>';
+      pvEl.textContent = '—';
+      subEl.textContent = 'بتتقرأ على tazkeerquran.pages.dev بس';
+      box.innerHTML = '<div class="empty">تفصيل البلدان بيتقرأ على <b>tazkeerquran.pages.dev</b> بس.</div>';
       return;
     }
     var pv = d.pageviews || 0;
     var vs = d.visits || 0;
+    pvEl.textContent = ar(pv);
+    subEl.textContent = ar(vs) + ' زيارة · آخر ٣٠ يوم';
     if (!pv) {
-      box.innerHTML = '<div class="empty">العدّاد بدأ من دلوقتي — <b>مفيش زيارات متسجّلة لسه</b>.</div>';
+      box.innerHTML = '<div class="empty">العدّاد بدأ من دلوقتي — <b>مفيش فتحات متسجّلة لسه</b>.</div>';
       return;
     }
     var max = 0;
@@ -285,13 +325,8 @@
         '<span class="bar"><i style="width:' + w + '%"></i></span>' +
         '<span class="n">' + ar(c.pageviews) + '</span></div>';
     }).join('');
-    box.innerHTML =
-      '<div class="now"><div class="meta">' +
-        '<div class="v">' + ar(pv) + ' فتحة صفحة</div>' +
-        '<div class="d">' + ar(vs) + ' زيارة · من ' + arDate(d.from) + ' لـ ' + arDate(d.to) + '</div>' +
-      '</div></div>' +
-      (rows ? '<div style="margin-top:12px">' + rows + '</div>' : '') +
-      '<div class="empty" style="padding-top:12px">دي فتحات للصفحة، مش تنزيلات ومش عدد أشخاص.</div>';
+    box.innerHTML = (rows || '<div class="empty">مفيش بلدان مسجّلة لسه.</div>') +
+      '<div class="empty" style="padding-top:12px">من ' + arDate(d.from) + ' لـ ' + arDate(d.to) + ' · فتحات صفحة، مش تنزيلات ومش عدد أشخاص.</div>';
   }
 
   getJSON('api/analytics')
@@ -304,6 +339,13 @@
   ]).then(function (res) {
     document.getElementById('total').textContent = ar(res[0].total);
     document.getElementById('stamp').textContent = arStamp(res[0].generated_at);
+    var maxHist = 0;
+    (res[1] || []).forEach(function (h) { if (h.total > maxHist) maxHist = h.total; });
+    if (maxHist > res[0].total) {
+      var note = document.getElementById('total-note');
+      note.style.display = 'block';
+      note.textContent = 'أعلى رقم مسجّل كان ' + ar(maxHist) + ' — الرقم قلّ لأن ملف نسخة اترفع من جديد باسم جديد، مش لأن تنزيلات رجعت.';
+    }
     renderCurrent(res[0]);
     renderVersions(res[0]);
     renderDays(res[1]);
