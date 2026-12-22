@@ -4,6 +4,18 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+    # Site-only commits (the download page, its images and the counter files)
+    # must never rebuild the APK: the build re-uploads the release assets and
+    # resets their download counters. Cloudflare Pages deploys those commits on
+    # its own, so no [skip ci] tag is needed for them.
+    paths-ignore:
+      - 'index.html'
+      - 'dashboard.html'
+      - 'downloads.json'
+      - 'downloads-history.json'
+      - 'favicon.png'
+      - 'icon-dhikr.png'
+      - 'og-dhikr.png'
 
 permissions:
   contents: write
