@@ -52,7 +52,10 @@ void main() {
   });
 
   test('a newer version is offered', () {
-    expect(Updater.isNewer('v1.5.0'), isTrue);
+    // the next minor after whatever is current, so this test does not have to
+    // be rewritten every time the app ships
+    final (cur, _) = Updater.parse(Updater.currentVersion);
+    expect(Updater.isNewer('v${cur[0]}.${cur[1] + 1}.0'), isTrue);
     expect(Updater.isNewer('v2.0.0'), isTrue);
     expect(Updater.isNewer('v${Updater.currentVersion}+${Updater.currentBuild + 1}'),
         isTrue,

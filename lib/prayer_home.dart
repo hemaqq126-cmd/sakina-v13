@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'main.dart' show ink, gold, ivory, muted;
@@ -187,11 +188,17 @@ class _PrayerHomePageState extends State<PrayerHomePage> {
               const SizedBox(height: 16),
               widget.ayahCard!,
             ],
-            const SizedBox(height: 16),
-            _adhanStrip(),
-            if (!widget.exactGranted) ...[
-              const SizedBox(height: 10),
-              _permissionNote(),
+            // The adhan strip and the alarm permission note are Android only:
+            // a tab cannot play the adhan or hold an exact alarm, so the browser
+            // build says that once in the download card instead of offering
+            // switches that do nothing.
+            if (!kIsWeb) ...[
+              const SizedBox(height: 16),
+              _adhanStrip(),
+              if (!widget.exactGranted) ...[
+                const SizedBox(height: 10),
+                _permissionNote(),
+              ],
             ],
           ],
         ),
