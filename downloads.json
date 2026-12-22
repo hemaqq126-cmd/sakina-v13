@@ -1,7 +1,65 @@
 {
-  "generated_at": "2026-12-22T21:54:36Z",
-  "total": 85,
+  "generated_at": "2026-12-22T22:27:05Z",
+  "total": 89,
   "releases": [
+    {
+      "tag": "v1.5.1",
+      "name": "SAKINA v1.5.1",
+      "published_at": "2026-12-22T22:23:57Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.5.1",
+      "downloads": 0,
+      "assets": [
+        {
+          "name": "tazkeer-1.5.1-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 22093364
+        },
+        {
+          "name": "tazkeer-1.5.1-armeabi-v7a.apk",
+          "downloads": 0,
+          "size": 19811694
+        },
+        {
+          "name": "tazkeer-1.5.1-universal.apk",
+          "downloads": 0,
+          "size": 55573293
+        },
+        {
+          "name": "tazkeer-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 22093364
+        }
+      ]
+    },
+    {
+      "tag": "v1.5.0",
+      "name": "SAKINA v1.5.0",
+      "published_at": "2026-12-22T22:09:16Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.5.0",
+      "downloads": 4,
+      "assets": [
+        {
+          "name": "tazkeer-1.5.0-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 22093364
+        },
+        {
+          "name": "tazkeer-1.5.0-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19811694
+        },
+        {
+          "name": "tazkeer-1.5.0-universal.apk",
+          "downloads": 1,
+          "size": 55573293
+        },
+        {
+          "name": "tazkeer-arm64-v8a.apk",
+          "downloads": 2,
+          "size": 22093364
+        }
+      ]
+    },
     {
       "tag": "v1.4.9",
       "name": "SAKINA v1.4.9",
