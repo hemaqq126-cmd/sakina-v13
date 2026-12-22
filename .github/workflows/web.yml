@@ -106,7 +106,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A app
           if git diff --cached --quiet; then echo "web build unchanged"; exit 0; fi
-          git commit -m "web app build [skip ci]"
+          # No [skip ci] here on purpose: Cloudflare Pages honours that tag and
+          # skips the deployment, which is exactly what happened to the first
+          # web build. build.yml ignores app/** so the APK job stays asleep.
+          git commit -m "web app build"
           # main can move while the build runs (a source push, a snapshot); rebase
           # onto it instead of failing the push with a non-fast-forward
           git pull --rebase --autostash origin main
