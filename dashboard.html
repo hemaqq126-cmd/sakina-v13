@@ -111,7 +111,7 @@
   </div>
   <div class="pairnote">اللي بيفتح الصفحة مش لازم ينزّل، واللي بينزّل مش لازم يفتحها من هنا. الاتنين أرقام عمليات — فتحة صفحة ونقل ملف — مش عدد أشخاص.</div>
   <div class="cap" id="total-note" style="display:none;color:#E2A38A;text-align:center;font-size:12px;margin:-4px 0 12px"></div>
-  <div class="cap" style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 16px">جيت هاب بيأخّر عدّاد التنزيل دقايق، فلو نزّلت حالًا مش هتلاقي رقمك ظهر على طول.</div>
+  <div class="cap" style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 16px">الرقم بيتقرأ من جيت هاب كل ما تفتح الصفحة. جيت هاب نفسه بيأخّر العدّاد دقايق، فلو نزّلت حالًا مش هتلاقي رقمك ظهر على طول.</div>
 
   <section>
     <h2>النسخة الحالية</h2>
@@ -334,21 +334,28 @@
     .catch(function () { renderVisits(null); });
 
   Promise.all([
-    getJSON('downloads.json'),
+    getJSON('api/downloads').catch(function () { return null; }),
+    getJSON('downloads.json').catch(function () { return null; }),
     getJSON('downloads-history.json').catch(function () { return []; })
   ]).then(function (res) {
-    document.getElementById('total').textContent = ar(res[0].total);
-    document.getElementById('stamp').textContent = arStamp(res[0].generated_at);
+    var live = res[0] && res[0].ok ? res[0] : null;
+    var data = live || res[1];
+    if (!data) throw new Error('مفيش أرقام متاحة دلوقتي');
+    var hist = res[2] || [];
+    document.getElementById('total').textContent = ar(data.total);
+    document.getElementById('stamp').textContent = live
+      ? 'مقروءة من جيت هاب دلوقتي'
+      : arStamp(data.generated_at);
     var maxHist = 0;
-    (res[1] || []).forEach(function (h) { if (h.total > maxHist) maxHist = h.total; });
-    if (maxHist > res[0].total) {
+    hist.forEach(function (h) { if (h.total > maxHist) maxHist = h.total; });
+    if (maxHist > data.total) {
       var note = document.getElementById('total-note');
       note.style.display = 'block';
       note.textContent = 'أعلى رقم مسجّل كان ' + ar(maxHist) + ' — الرقم قلّ لأن ملف نسخة اترفع من جديد باسم جديد، مش لأن تنزيلات رجعت.';
     }
-    renderCurrent(res[0]);
-    renderVersions(res[0]);
-    renderDays(res[1]);
+    renderCurrent(data);
+    renderVersions(data);
+    renderDays(hist);
   }).catch(function (e) {
     document.getElementById('total').textContent = '—';
     document.getElementById('versions').innerHTML =
