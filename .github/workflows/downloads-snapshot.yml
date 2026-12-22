@@ -1,0 +1,39 @@
+name: Downloads snapshot
+
+# GitHub keeps one cumulative download counter per release asset, so the daily
+# curve has to be built by sampling it: this job appends one row a day to
+# downloads-history.json and refreshes downloads.json with the live counters.
+# Both are committed with [skip ci] so the APK workflow does not rebuild and
+# re-upload the release assets (which would reset their counters).
+
+on:
+  schedule:
+    - cron: '15 0 * * *'   # 00:15 UTC every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read the counters and append today's row
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/downloads_snapshot.py
+
+      - name: Commit the snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json downloads-history.json
+          if git diff --cached --quiet; then
+            echo "no change in the counters"
+            exit 0
+          fi
+          git commit -m "downloads snapshot [skip ci]"
+          git push
