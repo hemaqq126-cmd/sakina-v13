@@ -21,8 +21,7 @@ const QUERY = `query ($account: String!, $site: String!, $from: Date!, $to: Date
         sum { visits }
       }
       countries: rumPageloadEventsAdaptiveGroups(
-        limit: 8
-        orderBy: [count_DESC]
+        limit: 20
         filter: { siteTag: $site, date_geq: $from, date_leq: $to }
       ) {
         count
@@ -100,6 +99,6 @@ export async function onRequestGet({ env }) {
     visits: totals && totals.sum ? totals.sum.visits : 0,
     countries: ((row && row.countries) || []).map(function (c) {
       return { name: (c.dimensions || {}).countryName || '—', pageviews: c.count };
-    })
+    }).sort(function (a, b) { return b.pageviews - a.pageviews; }).slice(0, 8)
   }, 200, 300);
 }
