@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تذكير — لوحة التطبيق</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0D211A">
+  <link rel="icon" href="favicon.png">
+  <style>
+    :root {
+      --bg:#07130F; --deep:#0D211A; --gold:#D2B477; --ivory:#F1E8D5;
+      --muted:#AFB9AE; --line:rgba(210,180,119,.12); --hair:rgba(210,180,119,.30);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--ivory);
+      font-family:"Amiri","Segoe UI",Tahoma,sans-serif;
+      padding:26px 16px 44px;
+      background-image:radial-gradient(120% 55% at 50% 0%, #0F2A21 0%, var(--bg) 58%);
+      min-height:100vh;
+    }
+    main { max-width:760px; margin:0 auto; }
+    header { text-align:center; margin-bottom:22px; }
+    .mark { font-size:40px; line-height:1; color:var(--gold); font-weight:700; margin:0; }
+    .title { font-size:17px; color:var(--ivory); margin:10px 0 0; }
+    .stamp { font-size:12px; color:var(--muted); margin:6px 0 0; }
+
+    section, .hero { background:var(--deep); border:1px solid var(--line); border-radius:20px; padding:20px 18px; margin-bottom:16px; }
+    .hero { text-align:center; padding:24px 18px; }
+    .hero .n { font-size:58px; line-height:1; color:var(--gold); font-weight:700; }
+    .hero .cap { font-size:13px; color:var(--muted); margin-top:10px; }
+
+    h2 { font-size:16px; margin:0 0 14px; color:var(--gold); font-weight:700; }
+    h2 .hint { font-size:12px; color:var(--muted); font-weight:400; }
+
+    .now { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .now .icon { width:64px; height:64px; border-radius:16px; border:1px solid var(--hair); background:var(--deep); flex:none; }
+    .now .meta { flex:1; min-width:180px; }
+    .now .v { font-size:20px; color:var(--gold); font-weight:700; }
+    .now .d { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.9; }
+    a.get {
+      display:block; background:var(--gold); color:var(--bg); text-decoration:none;
+      font-size:17px; font-weight:700; padding:14px 18px; border-radius:13px;
+      text-align:center; margin-top:16px;
+    }
+
+    .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+    .row:last-child { border-bottom:0; }
+    .row .tag { font-size:14px; min-width:66px; color:var(--ivory); }
+    .row .bar { flex:1; height:9px; border-radius:999px; background:rgba(210,180,119,.10); overflow:hidden; }
+    .row .bar > i { display:block; height:100%; background:var(--gold); border-radius:999px; }
+    .row .n { min-width:40px; text-align:left; font-size:14px; color:var(--gold); }
+    .row .when { font-size:11px; color:var(--muted); min-width:66px; text-align:left; }
+
+    .days { display:flex; align-items:flex-end; gap:6px; height:140px; margin-top:4px; }
+    .days .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:5px; }
+    .days .col .v { font-size:10px; color:var(--gold); }
+    .days .col .b { width:100%; background:linear-gradient(180deg, var(--gold), rgba(210,180,119,.32)); border-radius:5px 5px 0 0; min-height:2px; }
+    .days .col .d { font-size:9px; color:var(--muted); }
+
+    .empty { font-size:13px; color:var(--muted); line-height:2; text-align:center; padding:10px 4px; }
+    .empty b { color:var(--ivory); }
+
+    ul.feat, ul.truth, ul.log { list-style:none; padding:0; margin:0; }
+    ul.feat li { font-size:14px; line-height:1.95; padding:6px 0; border-bottom:1px solid var(--line); }
+    ul.feat li:last-child { border-bottom:0; }
+    ul.feat li::before { content:"◆"; color:var(--gold); font-size:9px; margin-inline-end:8px; vertical-align:2px; }
+    ul.truth li { font-size:13.5px; line-height:1.95; color:var(--ivory); padding:6px 0; border-bottom:1px solid var(--line); }
+    ul.truth li:last-child { border-bottom:0; }
+    ul.truth li::before { content:"◆"; color:var(--gold); font-size:9px; margin-inline-end:8px; vertical-align:2px; }
+    ul.truth li b { color:var(--gold); font-weight:700; }
+
+    ul.log li { padding:11px 0; border-bottom:1px solid var(--line); }
+    ul.log li:last-child { border-bottom:0; }
+    ul.log .v { font-size:15px; color:var(--gold); font-weight:700; }
+    ul.log .d { font-size:11px; color:var(--muted); margin-inline-start:8px; }
+    ul.log .t { display:block; font-size:13.5px; color:var(--ivory); line-height:1.95; margin-top:4px; }
+
+    footer { text-align:center; font-size:12px; color:var(--muted); margin-top:20px; line-height:2; }
+    footer a { color:var(--gold); }
+    .err { color:#E2A38A; font-size:13px; text-align:center; line-height:2; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="mark">تذكير</h1>
+    <p class="title">لوحة التطبيق</p>
+    <p class="stamp" id="stamp">…</p>
+  </header>
+
+  <div class="hero">
+    <div class="n" id="total">—</div>
+    <div class="cap">مرة تنزيل للملف، من كل الإصدارات</div>
+  </div>
+
+  <section>
+    <h2>النسخة الحالية</h2>
+    <div class="now">
+      <img class="icon" src="icon-dhikr.png" alt="تذكير">
+      <div class="meta">
+        <div class="v" id="cur-tag">—</div>
+        <div class="d" id="cur-meta">…</div>
+      </div>
+    </div>
+    <a class="get" id="get" href="https://github.com/hemaqq126-cmd/sakina-v13/releases/latest/download/sakina-arm64-v8a.apk">نزّل تذكير</a>
+  </section>
+
+  <section>
+    <h2>التنزيلات لكل إصدار <span class="hint">— أرقام متراكمة على ملفات كل نسخة</span></h2>
+    <div id="versions"></div>
+  </section>
+
+  <section>
+    <h2>يوم بيوم <span class="hint">— الفرق بين قراءة كل يوم واللي قبلها</span></h2>
+    <div id="days"></div>
+  </section>
+
+  <section>
+    <h2>التطبيق فيه إيه</h2>
+    <ul class="feat">
+      <li>مصحف كامل ٦٠٤ صفحة بالرسم العثماني، مع تفسير الميسر وترجمة إنجليزية لكل آية.</li>
+      <li>تلاوة آية بآية بصوت المنشاوي، وتحميل السورة للسمع من غير نت.</li>
+      <li>أذكار الصباح والمساء، ذكر واحد في كل شاشة بعدّاد، ومصدر الحديث مكتوب مع كل ذكر.</li>
+      <li>مواقيت الصلاة محسوبة على التليفون من غير نت، بالهيئة المصرية العامة للمساحة، و١٩٧ مدينة مصرية.</li>
+      <li>أذان بالصوت الكامل، بيتوقف لما توطّي على زرار الصوت.</li>
+      <li>سبحة بخرزة وحلقة، وأهداف، وإحصائيات يومية وأسبوعية وشهرية.</li>
+      <li>ختمة ٦٠٤ صفحات على ٣٠ يوم، والأيام اللي بتفوت بتترحّل.</li>
+      <li>ويدجت على الشاشة الرئيسية فيه آية اليوم.</li>
+      <li>بحث في القرآن كله، وعلامات، وجزء ورقم صفحة.</li>
+      <li>من غير إعلانات، ومن غير حساب، ومن غير ما يطلب نت إلا للتلاوة اللي بتنزّلها.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>تاريخ النسخ</h2>
+    <ul class="log">
+      <li><span class="v">v1.4.9</span><span class="d">٢٢ ديسمبر</span><span class="t">ويدجت التطبيق بقى فيه آية اليوم بشكل كارت، واتصلح اللي كان بيخليه فاضي. الكارت العريض بقى ٤×٢ والخط أصغر عشان يظبط في مكانه.</span></li>
+      <li><span class="v">v1.4.8</span><span class="d">٢٢ ديسمبر</span><span class="t">عدّاد الأذكار بينتقل لوحده للذكر اللي بعده أول ما تخلّص العد. والويدجت بقى فيه الآية بدل ما كان فاضي.</span></li>
+      <li><span class="v">v1.4.7</span><span class="d">٢١ ديسمبر</span><span class="t">الاسم بقى «تذكير» في كل مكان، وأيقونة جديدة على شكل الاسم. أسماء السور بقت واضحة في المصحف، وصفحة البحث اللي كانت بتطلع رمادي بقت شغالة.</span></li>
+      <li><span class="v">v1.4.6</span><span class="d">٢٠ ديسمبر</span><span class="t">رجوع للشكل الغامق الدهبي، وإصلاح شاشة البداية عشان مايبقاش فيه وميض أبيض.</span></li>
+      <li><span class="v">v1.4.5</span><span class="d">٢٠ ديسمبر</span><span class="t">تجربة شكل فاتح، وإصلاح لزرار الصوت في الأذان.</span></li>
+      <li><span class="v">v1.4.4</span><span class="d">٢٠ ديسمبر</span><span class="t">الشكل الغامق الدهبي اللي بنى عليه كل اللي بعده.</span></li>
+      <li><span class="v">v1.4.3 · v1.4.1 · v1.3.1</span><span class="d">١٩–٢٠ ديسمبر</span><span class="t">أول نسخ التطبيق. مفيش ملاحظات مسجّلة لكل واحدة منهم.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>الأرقام دي بتقيس إيه بالظبط</h2>
+    <ul class="truth">
+      <li><b>تنزيل مش تنصيب.</b> الرقم بيعدّ كل مرة يتنزّل فيها الملف، حتى لو صاحبه ما نزّبهوش أو نزّله أكتر من مرة.</li>
+      <li><b>تنزيل مش شخص.</b> واحد ممكن ينزّل النسخة القديمة والجديدة، فبيتحسب مرتين.</li>
+      <li><b>فيه تنزيلات مننا.</b> إحنا بننزّل الملف بعد كل بناء عشان نتأكد إنه سليم، فبتتحسب هي كمان.</li>
+      <li><b>الزيارات مش مقاسة.</b> جيت هاب بيدّي أرقام تنزيل الملفات بس، مفيش عدّاد زيارات على صفحة التحميل، ومش هنحط عدّاد بيدّعي رقم.</li>
+      <li><b>الاستخدام جوه التطبيق مش مقاس.</b> التطبيق شغال من غير نت ومن غير حساب، ومفيش فيه أي تتبّع، فمفيش طريقة نعرف بيها كام واحد بيفتحه أو بيستخدم السبحة أو المصحف.</li>
+      <li><b>المنصات التانية مش هنا.</b> الرقم ده لتذكير على جيت هاب بس، مش لقنوات الفيديو.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div>الأرقام بتتقرأ من جيت هاب مرة كل يوم الساعة ٠٠:١٥ بالتوقيت العالمي.</div>
+    <div><a href="./">صفحة التحميل</a></div>
+  </footer>
+</main>
+
+<script>
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function arDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return ar(d.getFullYear()) + '/' + ar(d.getMonth() + 1) + '/' + ar(d.getDate());
+  }
+  function arStamp(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var hh = d.getHours(), mm = d.getMinutes();
+    var ap = hh < 12 ? 'ص' : 'م';
+    var h12 = hh % 12; if (h12 === 0) h12 = 12;
+    return 'آخر قراءة: ' + ar(d.getFullYear()) + '/' + ar(d.getMonth() + 1) + '/' + ar(d.getDate()) +
+      ' · ' + ar(h12) + ':' + ar(mm < 10 ? '0' + mm : mm) + ' ' + ap;
+  }
+  function mb(bytes) {
+    if (!bytes) return '—';
+    var m = bytes / (1024 * 1024);
+    return ar(m.toFixed(1)) + ' ميجا';
+  }
+  function getJSON(path) {
+    return fetch(path + '?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); });
+  }
+
+  function renderCurrent(cur) {
+    var rel = (cur.releases || [])[0];
+    if (!rel) return;
+    document.getElementById('cur-tag').textContent = rel.tag;
+    var arm = (rel.assets || []).filter(function (a) { return /arm64/.test(a.name); })[0] || (rel.assets || [])[0];
+    document.getElementById('cur-meta').textContent =
+      'اتنزلت ' + arDate(rel.published_at) + ' · ' + (arm ? mb(arm.size) : '—') +
+      ' · أندرويد ٧ وأحدث';
+  }
+
+  function renderVersions(cur) {
+    var box = document.getElementById('versions');
+    var rels = cur.releases || [];
+    if (!rels.length) { box.innerHTML = '<div class="empty">مفيش إصدارات منشورة لسه.</div>'; return; }
+    var max = 1;
+    rels.forEach(function (r) { if (r.downloads > max) max = r.downloads; });
+    box.innerHTML = rels.map(function (r) {
+      var w = Math.round((r.downloads / max) * 100);
+      return '<div class="row">' +
+        '<span class="tag">' + r.tag + '</span>' +
+        '<span class="bar"><i style="width:' + (r.downloads ? w : 0) + '%"></i></span>' +
+        '<span class="n">' + ar(r.downloads) + '</span>' +
+        '<span class="when">' + arDate(r.published_at) + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderDays(hist) {
+    var box = document.getElementById('days');
+    if (!hist || hist.length < 2) {
+      var first = hist && hist.length === 1 ? hist[0] : null;
+      box.innerHTML = '<div class="empty">' +
+        'السجل لسه بيبدأ. أول قراءة اتسجلت' +
+        (first ? ' يوم <b>' + arDate(first.date + 'T00:00:00') + '</b> على <b>' + ar(first.total) + '</b> تنزيل' : '') +
+        '.<br>الرسم اليومي محتاج قراءتين على الأقل عشان يبان الفرق بينهم، ' +
+        'فمش هنرسم خط من قراءة واحدة.' +
+        '</div>';
+      return;
+    }
+    var days = [];
+    for (var i = 1; i < hist.length; i++) {
+      days.push({ date: hist[i].date, delta: hist[i].total - hist[i - 1].total });
+    }
+    var max = 1;
+    days.forEach(function (x) { if (x.delta > max) max = x.delta; });
+    box.innerHTML = '<div class="days">' + days.map(function (x) {
+      var h = Math.max(2, Math.round((x.delta / max) * 104));
+      return '<div class="col">' +
+        '<span class="v">' + (x.delta > 0 ? '+' + ar(x.delta) : '٠') + '</span>' +
+        '<span class="b" style="height:' + h + 'px"></span>' +
+        '<span class="d">' + arDate(x.date + 'T00:00:00') + '</span>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
+  Promise.all([
+    getJSON('downloads.json'),
+    getJSON('downloads-history.json').catch(function () { return []; })
+  ]).then(function (res) {
+    document.getElementById('total').textContent = ar(res[0].total);
+    document.getElementById('stamp').textContent = arStamp(res[0].generated_at);
+    renderCurrent(res[0]);
+    renderVersions(res[0]);
+    renderDays(res[1]);
+  }).catch(function (e) {
+    document.getElementById('total').textContent = '—';
+    document.getElementById('versions').innerHTML =
+      '<div class="err">مقدرتش أقرأ أرقام التنزيلات دلوقتي.<br>' + e.message + '</div>';
+    document.getElementById('days').innerHTML = '<div class="err">—</div>';
+  });
+</script>
+</body>
+</html>

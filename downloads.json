@@ -1,0 +1,262 @@
+{
+  "generated_at": "2026-12-22T18:44:55Z",
+  "total": 65,
+  "releases": [
+    {
+      "tag": "v1.4.9",
+      "name": "SAKINA v1.4.9",
+      "published_at": "2026-12-21T23:35:10Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.9",
+      "downloads": 6,
+      "assets": [
+        {
+          "name": "sakina-1.4.9-arm64-v8a.apk",
+          "downloads": 1,
+          "size": 22075061
+        },
+        {
+          "name": "sakina-1.4.9-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19809775
+        },
+        {
+          "name": "sakina-1.4.9-universal.apk",
+          "downloads": 1,
+          "size": 55571374
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 3,
+          "size": 22075061
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.8",
+      "name": "SAKINA v1.4.8",
+      "published_at": "2026-12-21T23:11:47Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.8",
+      "downloads": 8,
+      "assets": [
+        {
+          "name": "sakina-1.4.8-arm64-v8a.apk",
+          "downloads": 1,
+          "size": 22078281
+        },
+        {
+          "name": "sakina-1.4.8-armeabi-v7a.apk",
+          "downloads": 2,
+          "size": 19796611
+        },
+        {
+          "name": "sakina-1.4.8-universal.apk",
+          "downloads": 1,
+          "size": 55558210
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 4,
+          "size": 22078281
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.7",
+      "name": "SAKINA v1.4.7",
+      "published_at": "2026-12-21T21:03:21Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.7",
+      "downloads": 7,
+      "assets": [
+        {
+          "name": "sakina-1.4.7-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 22059341
+        },
+        {
+          "name": "sakina-1.4.7-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19777687
+        },
+        {
+          "name": "sakina-1.4.7-universal.apk",
+          "downloads": 1,
+          "size": 55539270
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 5,
+          "size": 22059341
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.6",
+      "name": "SAKINA v1.4.6",
+      "published_at": "2026-12-20T14:39:05Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.6",
+      "downloads": 8,
+      "assets": [
+        {
+          "name": "sakina-1.4.6-arm64-v8a.apk",
+          "downloads": 1,
+          "size": 21969521
+        },
+        {
+          "name": "sakina-1.4.6-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19687871
+        },
+        {
+          "name": "sakina-1.4.6-universal.apk",
+          "downloads": 1,
+          "size": 55449454
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 5,
+          "size": 21969521
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.5",
+      "name": "SAKINA v1.4.5",
+      "published_at": "2026-12-20T13:52:28Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.5",
+      "downloads": 7,
+      "assets": [
+        {
+          "name": "sakina-1.4.5-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 21862161
+        },
+        {
+          "name": "sakina-1.4.5-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19580507
+        },
+        {
+          "name": "sakina-1.4.5-universal.apk",
+          "downloads": 1,
+          "size": 55342090
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 5,
+          "size": 21862161
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.4",
+      "name": "SAKINA v1.4.4",
+      "published_at": "2026-12-20T11:30:31Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.4",
+      "downloads": 6,
+      "assets": [
+        {
+          "name": "sakina-1.4.4-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 21924193
+        },
+        {
+          "name": "sakina-1.4.4-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19626159
+        },
+        {
+          "name": "sakina-1.4.4-universal.apk",
+          "downloads": 1,
+          "size": 55256670
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 4,
+          "size": 21924193
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.3",
+      "name": "SAKINA v1.4.3",
+      "published_at": "2026-12-20T01:20:05Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.3",
+      "downloads": 8,
+      "assets": [
+        {
+          "name": "sakina-1.4.3-arm64-v8a.apk",
+          "downloads": 0,
+          "size": 21923985
+        },
+        {
+          "name": "sakina-1.4.3-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 19609563
+        },
+        {
+          "name": "sakina-1.4.3-universal.apk",
+          "downloads": 1,
+          "size": 55240074
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 6,
+          "size": 21923985
+        }
+      ]
+    },
+    {
+      "tag": "v1.4.1",
+      "name": "SAKINA v1.4.1",
+      "published_at": "2026-12-20T00:20:32Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.4.1",
+      "downloads": 11,
+      "assets": [
+        {
+          "name": "sakina-1.4.1-arm64-v8a.apk",
+          "downloads": 2,
+          "size": 19366567
+        },
+        {
+          "name": "sakina-1.4.1-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 16986613
+        },
+        {
+          "name": "sakina-1.4.1-universal.apk",
+          "downloads": 2,
+          "size": 50192292
+        },
+        {
+          "name": "sakina-arm64-v8a.apk",
+          "downloads": 6,
+          "size": 19366567
+        }
+      ]
+    },
+    {
+      "tag": "v1.3.1",
+      "name": "SAKINA v1.3.1",
+      "published_at": "2026-12-19T23:33:41Z",
+      "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.3.1",
+      "downloads": 4,
+      "assets": [
+        {
+          "name": "sakina-1.3.1-arm64-v8a.apk",
+          "downloads": 2,
+          "size": 18253712
+        },
+        {
+          "name": "sakina-1.3.1-armeabi-v7a.apk",
+          "downloads": 1,
+          "size": 15775452
+        },
+        {
+          "name": "sakina-1.3.1-universal.apk",
+          "downloads": 1,
+          "size": 48669978
+        }
+      ]
+    }
+  ]
+}
