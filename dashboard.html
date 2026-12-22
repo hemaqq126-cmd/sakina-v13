@@ -118,6 +118,11 @@
   </section>
 
   <section>
+    <h2>زيارات صفحة التحميل <span class="hint">— من كلاودفلير، آخر ٣٠ يوم</span></h2>
+    <div id="visits"><div class="empty">…</div></div>
+  </section>
+
+  <section>
     <h2>التطبيق فيه إيه</h2>
     <ul class="feat">
       <li>مصحف كامل ٦٠٤ صفحة بالرسم العثماني، مع تفسير الميسر وترجمة إنجليزية لكل آية.</li>
@@ -152,7 +157,8 @@
       <li><b>تنزيل مش تنصيب.</b> الرقم بيعدّ كل مرة يتنزّل فيها الملف، حتى لو صاحبه ما نزّبهوش أو نزّله أكتر من مرة.</li>
       <li><b>تنزيل مش شخص.</b> واحد ممكن ينزّل النسخة القديمة والجديدة، فبيتحسب مرتين.</li>
       <li><b>فيه تنزيلات مننا.</b> إحنا بننزّل الملف بعد كل بناء عشان نتأكد إنه سليم، فبتتحسب هي كمان.</li>
-      <li><b>الزيارات مش مقاسة.</b> جيت هاب بيدّي أرقام تنزيل الملفات بس، مفيش عدّاد زيارات على صفحة التحميل، ومش هنحط عدّاد بيدّعي رقم.</li>
+      <li><b>الزيارات مش تنزيلات.</b> قسم الزيارات فوق بيتقاس بكلاودفلير ويب أناليتكس: بيعدّ كل مرة الصفحة تتفتح، من غير كوكيز ومن غير ما يعرف مين الزائر. الرقم ده حاجة تانية خالص غير التنزيل.</li>
+      <li><b>الزيارة مش شخص.</b> نفس الشخص لو فتح الصفحة تلات مرات بتتحسب تلات زيارات، والبوتات اللي بتلف على النت ممكن تتحسب كمان.</li>
       <li><b>الاستخدام جوه التطبيق مش مقاس.</b> التطبيق شغال من غير نت ومن غير حساب، ومفيش فيه أي تتبّع، فمفيش طريقة نعرف بيها كام واحد بيفتحه أو بيستخدم السبحة أو المصحف.</li>
       <li><b>المنصات التانية مش هنا.</b> الرقم ده لتذكير على جيت هاب بس، مش لقنوات الفيديو.</li>
     </ul>
@@ -247,6 +253,50 @@
         '</div>';
     }).join('') + '</div>';
   }
+
+  var COUNTRIES = {
+    'Egypt': 'مصر', 'Saudi Arabia': 'السعودية', 'United Arab Emirates': 'الإمارات',
+    'Kuwait': 'الكويت', 'Qatar': 'قطر', 'Jordan': 'الأردن', 'Algeria': 'الجزائر',
+    'Morocco': 'المغرب', 'Tunisia': 'تونس', 'Iraq': 'العراق', 'Yemen': 'اليمن',
+    'Sudan': 'السودان', 'Libya': 'ليبيا', 'Oman': 'عُمان', 'Bahrain': 'البحرين',
+    'Lebanon': 'لبنان', 'Palestine': 'فلسطين', 'Syria': 'سوريا', 'Turkey': 'تركيا',
+    'United States': 'أمريكا', 'Germany': 'ألمانيا', 'United Kingdom': 'بريطانيا',
+    'France': 'فرنسا', 'Netherlands': 'هولندا', 'Canada': 'كندا'
+  };
+  function countryName(n) { return COUNTRIES[n] || n || '—'; }
+
+  function renderVisits(d) {
+    var box = document.getElementById('visits');
+    if (!d || !d.ok) {
+      box.innerHTML = '<div class="empty">أرقام الزيارات بتتقرأ على <b>tazkeerquran.pages.dev</b> بس.</div>';
+      return;
+    }
+    var pv = d.pageviews || 0;
+    var vs = d.visits || 0;
+    if (!pv) {
+      box.innerHTML = '<div class="empty">العدّاد بدأ من دلوقتي — <b>مفيش زيارات متسجّلة لسه</b>.</div>';
+      return;
+    }
+    var max = 0;
+    (d.countries || []).forEach(function (c) { if (c.pageviews > max) max = c.pageviews; });
+    var rows = (d.countries || []).map(function (c) {
+      var w = max ? Math.max(4, Math.round(c.pageviews / max * 100)) : 0;
+      return '<div class="row"><span class="tag">' + countryName(c.name) + '</span>' +
+        '<span class="bar"><i style="width:' + w + '%"></i></span>' +
+        '<span class="n">' + ar(c.pageviews) + '</span></div>';
+    }).join('');
+    box.innerHTML =
+      '<div class="now"><div class="meta">' +
+        '<div class="v">' + ar(pv) + ' فتحة صفحة</div>' +
+        '<div class="d">' + ar(vs) + ' زيارة · من ' + arDate(d.from) + ' لـ ' + arDate(d.to) + '</div>' +
+      '</div></div>' +
+      (rows ? '<div style="margin-top:12px">' + rows + '</div>' : '') +
+      '<div class="empty" style="padding-top:12px">دي فتحات للصفحة، مش تنزيلات ومش عدد أشخاص.</div>';
+  }
+
+  getJSON('api/analytics')
+    .then(renderVisits)
+    .catch(function () { renderVisits(null); });
 
   Promise.all([
     getJSON('downloads.json'),
