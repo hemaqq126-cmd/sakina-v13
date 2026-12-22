@@ -1,0 +1,110 @@
+name: Build web app
+
+# The browser build of the same source: /app on the Pages site.
+#
+# It is a separate workflow on purpose. The APK job re-uploads the release
+# assets, which resets their download counters, so a web change must never
+# start it. build.yml ignores app/** and web/** for the same reason, and this
+# job's own commit only touches app/**, so it does not re-trigger itself.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'source.zip'
+      - '.github/workflows/web.yml'
+      - 'web/**'
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack the SAKINA source
+        run: |
+          rm -rf src
+          mkdir -p src
+          unzip -q source.zip -d src
+          PROJ="$(dirname "$(find src -maxdepth 3 -name pubspec.yaml | head -1)")"
+          test -f "$PROJ/pubspec.yaml" || { echo "no pubspec.yaml in the zip"; exit 1; }
+          rm -rf "$PROJ/android/.gradle"
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+          echo "project root: $PROJ"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Toolchain versions
+        run: flutter --version
+
+      - name: Resolve packages
+        working-directory: ${{ env.PROJ }}
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: ${{ env.PROJ }}
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > "$RUNNER_TEMP/analyze.log" 2>&1
+          code=$?
+          echo "flutter analyze exit code: $code"
+          echo "issues: $(tail -1 "$RUNNER_TEMP/analyze.log")"
+          echo "--- these are the lines that fail the gate ---"
+          grep -E "warning •|error •" "$RUNNER_TEMP/analyze.log" || echo "(none: only infos)"
+          exit $code
+
+      - name: Run tests
+        working-directory: ${{ env.PROJ }}
+        run: |
+          set +e
+          flutter test > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          echo "flutter test exit code: $code"
+          grep -E "❌|^[0-9:]+ \+[0-9]+ -[0-9]+" "$RUNNER_TEMP/test.log" | head -20
+          grep -A10 "\[E\]" "$RUNNER_TEMP/test.log" | head -70 || true
+          if [ $code -ne 0 ]; then
+            cp "$RUNNER_TEMP/test.log" "$GITHUB_WORKSPACE/test-failure.txt"
+            git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+            git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$GITHUB_WORKSPACE" add -f test-failure.txt
+            git -C "$GITHUB_WORKSPACE" commit -m "web test failure log [skip ci]" || true
+            git -C "$GITHUB_WORKSPACE" push || true
+          fi
+          exit $code
+
+      - name: Build the web app
+        working-directory: ${{ env.PROJ }}
+        run: flutter build web --release --base-href /app/
+
+      - name: Report what a first visit downloads
+        run: |
+          W="$PROJ/build/web"
+          echo "--- sizes (bytes, before gzip) ---"
+          du -b "$W/main.dart.js" "$W/flutter_bootstrap.js" 2>/dev/null || true
+          du -sh "$W" | tail -1
+          echo "--- the whole payload, gzipped, is what a first visit actually pulls ---"
+          ( cd "$W" && find . -type f | wc -l )
+
+      - name: Publish into app/
+        run: |
+          rm -rf app
+          mkdir -p app
+          cp -a "$PROJ/build/web/." app/
+          # a .nojekyll is harmless and keeps GitHub Pages from filtering files
+          touch app/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A app
+          if git diff --cached --quiet; then echo "web build unchanged"; exit 0; fi
+          git commit -m "web app build [skip ci]"
+          git push
