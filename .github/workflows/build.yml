@@ -17,6 +17,11 @@ on:
       - 'icon-dhikr.png'
       - 'og-dhikr.png'
       - 'functions/**'
+      # the web app and its build output: web.yml owns these, and a web change
+      # must never re-upload the release assets (that resets their counters)
+      - 'app/**'
+      - 'web/**'
+      - '.github/workflows/web.yml'
 
 permissions:
   contents: write
