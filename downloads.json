@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-23T09:12:58Z",
-  "total": 0,
+  "generated_at": "2026-12-23T09:22:32Z",
+  "total": 1,
   "releases": [
     {
       "tag": "v1.5.2",
       "name": "SAKINA v1.5.2",
       "published_at": "2026-12-22T22:45:33Z",
       "url": "https://github.com/hemaqq126-cmd/sakina-v13/releases/tag/v1.5.2",
-      "downloads": 0,
+      "downloads": 1,
       "assets": [
         {
           "name": "tazkeer-1.5.2-arm64-v8a.apk",
@@ -26,7 +26,7 @@
         },
         {
           "name": "tazkeer-arm64-v8a.apk",
-          "downloads": 0,
+          "downloads": 1,
           "size": 22093364
         }
       ]
