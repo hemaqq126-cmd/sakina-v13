@@ -7,7 +7,7 @@ void main() {
     expect(appShareMessage, contains(appDownloadLink));
     // the landing page, never the GitHub release page: that one previews as
     // GitHub chrome in WhatsApp
-    expect(appDownloadLink, 'https://hemaqq126-cmd.github.io/sakina-v13/');
+    expect(appDownloadLink, 'https://tazkeerquran.pages.dev/');
     expect(appShareMessage, isNot(contains('github.com/hemaqq126')));
     expect(appShareMessage, contains('من غير نت'));
     expect(appShareMessage, contains('إعلانات'));

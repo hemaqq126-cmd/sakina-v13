@@ -7,8 +7,7 @@ import 'ayat_data.dart';
 /// Where a friend can get the app. The landing page, not the GitHub release
 /// page: a release link previews as GitHub chrome (and a "create an account"
 /// line) inside WhatsApp, which is not the first impression of a Quran app.
-const String appDownloadLink =
-    'https://hemaqq126-cmd.github.io/sakina-v13/';
+const String appDownloadLink = 'https://tazkeerquran.pages.dev/';
 
 /// Short, in his own voice: what it is, that it costs nothing, and the link.
 const String appShareMessage = 'تذكير — تسبيح وأذكار ومصحف كامل، '
