@@ -34,13 +34,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Unpack the SAKINA source
+      - name: Locate the SAKINA source
         run: |
-          rm -rf src
-          mkdir -p src
-          unzip -q source.zip -d src
-          PROJ="$(dirname "$(find src -maxdepth 3 -name pubspec.yaml | head -1)")"
-          test -f "$PROJ/pubspec.yaml" || { echo "no pubspec.yaml in the zip"; exit 1; }
+          # The repository tree is the source of truth: every build publishes
+          # it here. source.zip is only the fallback for a checkout that has
+          # none of it, so a change to lib/ or android/ takes effect on the
+          # next build instead of being overwritten by an older archive.
+          if [ -f pubspec.yaml ] && [ -d lib ]; then
+            PROJ="$GITHUB_WORKSPACE"
+            echo "source: the repository tree"
+          else
+            rm -rf src
+            mkdir -p src
+            unzip -q source.zip -d src
+            PROJ="$(dirname "$(find src -maxdepth 3 -name pubspec.yaml | head -1)")"
+            echo "source: source.zip"
+          fi
+          test -f "$PROJ/pubspec.yaml" || { echo "no pubspec.yaml in the tree or the zip"; exit 1; }
           # a project-local Gradle cache from someone else's machine
           rm -rf "$PROJ/android/.gradle"
           echo "PROJ=$PROJ" >> "$GITHUB_ENV"
@@ -51,6 +61,10 @@ jobs:
       - name: Publish the source tree into the repo
         continue-on-error: true
         run: |
+          if [ "$PROJ" = "$GITHUB_WORKSPACE" ]; then
+            echo "already building from the repository tree; nothing to publish"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rsync -a --exclude '.github/' --exclude 'local.properties' "$PROJ/" ./
@@ -237,6 +251,10 @@ jobs:
           # at releases/latest/download/tazkeer-arm64-v8a.apk and keep working
           # after every future release.
           cp "out/tazkeer-$VER-arm64-v8a.apk" out/tazkeer-arm64-v8a.apk
+          # The app checks a downloaded update against this before it hands the
+          # file to the installer, so a release asset that was swapped after
+          # publication never gets installed.
+          ( cd out && sha256sum *.apk > SHA256SUMS )
           ls -l out
 
       - name: Upload APK artifact
@@ -252,4 +270,6 @@ jobs:
         with:
           tag_name: v${{ env.VER }}
           name: SAKINA v${{ env.VER }}
-          files: out/*.apk
+          files: |
+            out/*.apk
+            out/SHA256SUMS
