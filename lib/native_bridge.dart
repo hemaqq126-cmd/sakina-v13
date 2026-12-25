@@ -96,6 +96,28 @@ class NativeBridge {
 
   /// Whether Android lets this app hand an APK to its installer yet. The first
   /// time it does not, the app says one plain line and opens the setting.
+  /// SHA-256 (lowercase hex) of the certificate this copy of the app is signed
+  /// with, or null when the platform side cannot say.
+  static Future<String?> appSignerSha256() async {
+    try {
+      return await _ch.invokeMethod<String>('appSignerSha256');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// SHA-256 (lowercase hex) of the certificate the APK at [path] is signed
+  /// with, read without installing it. Null when it cannot be read.
+  static Future<String?> apkSignerSha256(String path) async {
+    try {
+      return await _ch.invokeMethod<String>('apkSignerSha256', <String, dynamic>{
+        'path': path,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<bool> canInstallPackages() async {
     try {
       return await _ch.invokeMethod<bool>('canInstallPackages') ?? false;
