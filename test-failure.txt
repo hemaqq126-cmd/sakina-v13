@@ -1,136 +1,107 @@
-Resolving dependencies...
-Downloading packages...
-  audioplayers 6.7.1 (6.8.1 available)
-  audioplayers_android 5.2.1 (5.3.0 available)
-  audioplayers_darwin 6.4.0 (6.5.0 available)
-  audioplayers_linux 4.2.1 (4.3.0 available)
-  audioplayers_platform_interface 7.1.1 (7.2.0 available)
-  audioplayers_web 5.2.1 (5.3.0 available)
-  audioplayers_windows 4.3.1 (4.4.1 available)
-  cross_file 0.3.5+2 (0.4.1 available)
-  flutter_lints 4.0.0 (6.0.0 available)
-  lints 4.0.0 (6.1.0 available)
-  material_color_utilities 0.13.0 (0.13.1 available)
-  path_provider 2.1.5 (2.1.7 available)
-  path_provider_android 2.2.23 (2.3.2 available)
-  path_provider_foundation 2.5.1 (2.6.1 available)
-  path_provider_linux 2.2.1 (2.2.3 available)
-  path_provider_platform_interface 2.1.2 (2.1.3 available)
-  path_provider_windows 2.3.0 (2.3.1 available)
-  platform 3.1.6 (3.2.0 available)
-  share_plus 12.0.2 (13.3.1 available)
-  share_plus_platform_interface 6.1.0 (7.2.0 available)
-  shared_preferences 2.5.5 (2.5.6 available)
-  shared_preferences_android 2.4.23 (2.5.5 available)
-  shared_preferences_foundation 2.5.6 (2.6.2 available)
-  synchronized 3.4.0 (3.6.1+3 available)
-  test_api 0.7.14 (0.7.16 available)
-  url_launcher_linux 3.2.2 (3.2.3 available)
-  url_launcher_web 2.4.1 (2.4.3 available)
-  url_launcher_windows 3.1.5 (3.1.7 available)
-  web 1.1.1 (1.1.2 available)
-  win32 5.15.0 (6.4.0 available)
-Got dependencies!
-30 packages have newer versions incompatible with dependency constraints.
-Try `flutter pub outdated` for more information.
 
 ::group::✅ Passing tests
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/stats_test.dart: the total is every asset of every release added up
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/stats_test.dart: the last numbers survive a restart, so the screen is never blank
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/stats_test.dart: a broken cache reads as no numbers instead of crashing
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/stats_test.dart: a release with no assets counts as zero, not as a hole
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/share_test.dart: the share message carries the download link and says what it is
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/share_test.dart: the home top bar offers the share button
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: the bundled files are the ones that ship
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: all 114 surahs are there, with the counts Tanzil gives
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: every surah opens on its own first ayah, numbered from one
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: the basmala is split the same way for every surah
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: no ayah text is empty and nothing is longer than a page
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: every daily ayah reference resolves to the same words
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/quran_text_test.dart: the daily card keeps to ayat that fit a quiet card
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: streak counts back through consecutive days
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: a day with nothing yet does not lose yesterday's streak
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: week and month totals add the right days
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: the missed wird is what is left of yesterday
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: the ayah of the day is stable within a day and moves on the next
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/daily_test.dart: adhkar carry a real count and a source
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/rem_test.dart: the adhan reminder comes from the bundle with its reference
+✅ /home/runner/work/sakina-v13/sakina-v13/test/stats_test.dart: the total is every asset of every release added up
+✅ /home/runner/work/sakina-v13/sakina-v13/test/stats_test.dart: the last numbers survive a restart, so the screen is never blank
+✅ /home/runner/work/sakina-v13/sakina-v13/test/stats_test.dart: a broken cache reads as no numbers instead of crashing
+✅ /home/runner/work/sakina-v13/sakina-v13/test/stats_test.dart: a release with no assets counts as zero, not as a hole
+✅ /home/runner/work/sakina-v13/sakina-v13/test/share_test.dart: the share message carries the download link and says what it is
+✅ /home/runner/work/sakina-v13/sakina-v13/test/share_test.dart: the home top bar offers the share button
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: the bundled files are the ones that ship
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: all 114 surahs are there, with the counts Tanzil gives
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: every surah opens on its own first ayah, numbered from one
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: the basmala is split the same way for every surah
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: no ayah text is empty and nothing is longer than a page
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: every daily ayah reference resolves to the same words
+✅ /home/runner/work/sakina-v13/sakina-v13/test/quran_text_test.dart: the daily card keeps to ayat that fit a quiet card
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: streak counts back through consecutive days
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: a day with nothing yet does not lose yesterday's streak
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: week and month totals add the right days
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: the missed wird is what is left of yesterday
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: the ayah of the day is stable within a day and moves on the next
+✅ /home/runner/work/sakina-v13/sakina-v13/test/daily_test.dart: adhkar carry a real count and a source
+✅ /home/runner/work/sakina-v13/sakina-v13/test/rem_test.dart: the adhan reminder comes from the bundle with its reference
 REMINDER: لأن أقعد مع قوم يذكرون اللَّه تعالى من صلاة الغداة حتى تطلع الشمس أحبُّ إليَّ من أن أُعتق أربعة من ولد إسماعيل، ولأن أقعد مع قوم يذكرون اللَّه من صلاة العصر إلى أن تغرب الشمس أحبّ إليَّ من أن أعتق أربعة — أبو داود، برقم 3667
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/prayer_times_test.dart: prayer times match the reference implementation across Egypt
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/prayer_times_test.dart: the day is ordered and the next prayer rolls over
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/prayer_times_test.dart: clock label reads as Arabic 12 hour time
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: thirty days of shares add up to exactly 604 pages
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: the plain plan walks the book with no gap and no overlap
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: day one of a fresh khatma is pages 1 to 21
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: the fifth day starts at page 85, after four days of 21
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: a missed day moves its pages into today, it does not vanish
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: reading ahead does not inflate today, it just moves the window
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: the portion never runs past page 604
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: a finished khatma reads as finished, with no page to open
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: past the thirtieth day the plan is overdue but still finishes
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/khatma_test.dart: the day counter follows the calendar, not the clock
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: the constants match pubspec.yaml
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: a tag is parsed with or without v and with or without a build
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: the same version is not an update
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: an older tag is never offered
+✅ /home/runner/work/sakina-v13/sakina-v13/test/prayer_times_test.dart: prayer times match the reference implementation across Egypt
+✅ /home/runner/work/sakina-v13/sakina-v13/test/prayer_times_test.dart: the day is ordered and the next prayer rolls over
+✅ /home/runner/work/sakina-v13/sakina-v13/test/prayer_times_test.dart: clock label reads as Arabic 12 hour time
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: thirty days of shares add up to exactly 604 pages
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: the plain plan walks the book with no gap and no overlap
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: day one of a fresh khatma is pages 1 to 21
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: the fifth day starts at page 85, after four days of 21
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: a missed day moves its pages into today, it does not vanish
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: reading ahead does not inflate today, it just moves the window
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: the portion never runs past page 604
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: a finished khatma reads as finished, with no page to open
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: past the thirtieth day the plan is overdue but still finishes
+✅ /home/runner/work/sakina-v13/sakina-v13/test/khatma_test.dart: the day counter follows the calendar, not the clock
 ::endgroup::
-::group::❌ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: a newer version is offered (failed)
-Expected: true
-  Actual: <false>
+::group::❌ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: the constants match pubspec.yaml (failed)
+Expected: '1.5.2'
+  Actual: '1.6.0'
+   Which: is different.
+          Expected: 1.5.2
+            Actual: 1.6.0
+                      ^
+           Differ at offset 2
+Updater.currentVersion drifted from pubspec.yaml
 
 package:matcher                                     expect
 package:flutter_test/src/widget_tester.dart 473:18  expect
-test/updater_test.dart 55:5                         main.<fn>
+test/updater_test.dart 16:5                         main.<fn>
 ::endgroup::
 ::group::✅ Passing tests
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: the comparison is numeric, not alphabetical
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/times_print_test.dart: Mansoura today
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: a tag is parsed with or without v and with or without a build
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: the same version is not an update
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: an older tag is never offered
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: a newer version is offered
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: the comparison is numeric, not alphabetical
+✅ /home/runner/work/sakina-v13/sakina-v13/test/updater_test.dart: a release with no APK attached offers nothing
+✅ /home/runner/work/sakina-v13/sakina-v13/test/times_print_test.dart: Mansoura today
 city: الفجر 3:14 ص | الظهر 9:53 ص | العصر 12:37 م | المغرب 2:56 م | العشاء 4:20 م
 gps: الفجر 3:14 ص | الظهر 9:53 ص | العصر 12:37 م | المغرب 2:56 م | العشاء 4:20 م
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/updater_test.dart: a release with no APK attached offers nothing
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/mushaf_test.dart: an ordinary scroll never triggers the notice
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/mushaf_test.dart: a hard flick is slowed, not stopped
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/mushaf_test.dart: the notice cannot fire twice in a row
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/adhkar_advance_test.dart: completing a dhikr advances to the next one
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: every ayah has a tafsir and a translation, and nothing else exists
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: no field is empty
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: known ayat read as their source does
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: the tafsir is keyed by the same ayah the page shows
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: the Tafsir class answers through the same keys
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/tafsir_test.dart: the recitation link is built right for the first, a middle and the last ayah
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/adhkar_advance_test.dart: the last dhikr in the set does not run off the end
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 1 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 2 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 3 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 4 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 47 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 100 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 552 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/sheet_smoke_test.dart: page 604 lays out inside a phone screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/repro_147_test.dart: search results build without throwing
+✅ /home/runner/work/sakina-v13/sakina-v13/test/mushaf_test.dart: an ordinary scroll never triggers the notice
+✅ /home/runner/work/sakina-v13/sakina-v13/test/mushaf_test.dart: a hard flick is slowed, not stopped
+✅ /home/runner/work/sakina-v13/sakina-v13/test/mushaf_test.dart: the notice cannot fire twice in a row
+✅ /home/runner/work/sakina-v13/sakina-v13/test/adhkar_advance_test.dart: completing a dhikr advances to the next one
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: every ayah has a tafsir and a translation, and nothing else exists
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: no field is empty
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: known ayat read as their source does
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: the tafsir is keyed by the same ayah the page shows
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: the Tafsir class answers through the same keys
+✅ /home/runner/work/sakina-v13/sakina-v13/test/tafsir_test.dart: the recitation link is built right for the first, a middle and the last ayah
+✅ /home/runner/work/sakina-v13/sakina-v13/test/adhkar_advance_test.dart: the last dhikr in the set does not run off the end
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 1 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 2 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 3 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 4 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 47 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 100 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 552 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/sheet_smoke_test.dart: page 604 lays out inside a phone screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/repro_147_test.dart: search results build without throwing
 exception after search: null
 exception after pump: null
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/repro_147_test.dart: adhkar counter moves with the tap
+✅ /home/runner/work/sakina-v13/sakina-v13/test/repro_147_test.dart: adhkar counter moves with the tap
 before: [٠ من ٢٤, ٠ من ١, ٠ من ١, ١ / ٢٤]
 after: [٠ من ٢٤, ٠ من ١, ٠ من ١, ١ / ٢٤]
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/widget_test.dart: SAKINA opens its Arabic home screen
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: the page table has 604 pages and starts where a mushaf starts
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: page 1 is Al-Fatiha, all seven ayat
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: the last page ends on 114:6
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: every ayah appears exactly once, in reading order, across 604 pages
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: no page is empty and no page runs backwards
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: pageOfAyah sends every ayah back to the page it was read on
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: a page that starts a surah carries it, and the basmala is never twice
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: search finds the word with or without diacritics
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/widget_test.dart: home shows the next prayer and the five times
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: a one-letter query is refused instead of returning half the book
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: juz there are 30 juz, starting where a mushaf starts
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: juz every ayah lands in a juz, and the juz never goes backwards
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: juz page 9 is juz 1, and the boundaries are the printed ones
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: juz the juz on a page is the juz of its first ayah
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: juz the juz changes exactly 29 times across the 604 pages
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/pagination_test.dart: normalisation strips marks and folds the letter forms
-✅ /home/runner/work/sakina-v13/sakina-v13/src/SAKINA_V1/test/widget_test.dart: tasbeeh counter increments on touch
+✅ /home/runner/work/sakina-v13/sakina-v13/test/widget_test.dart: SAKINA opens its Arabic home screen
+✅ /home/runner/work/sakina-v13/sakina-v13/test/widget_test.dart: home shows the next prayer and the five times
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: the page table has 604 pages and starts where a mushaf starts
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: page 1 is Al-Fatiha, all seven ayat
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: the last page ends on 114:6
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: every ayah appears exactly once, in reading order, across 604 pages
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: no page is empty and no page runs backwards
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: pageOfAyah sends every ayah back to the page it was read on
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: a page that starts a surah carries it, and the basmala is never twice
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: search finds the word with or without diacritics
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: a one-letter query is refused instead of returning half the book
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: juz there are 30 juz, starting where a mushaf starts
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: juz every ayah lands in a juz, and the juz never goes backwards
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: juz page 9 is juz 1, and the boundaries are the printed ones
+✅ /home/runner/work/sakina-v13/sakina-v13/test/widget_test.dart: tasbeeh counter increments on touch
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: juz the juz on a page is the juz of its first ayah
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: juz the juz changes exactly 29 times across the 604 pages
+✅ /home/runner/work/sakina-v13/sakina-v13/test/pagination_test.dart: normalisation strips marks and folds the letter forms
 ::endgroup::
 
 ::error::79 tests passed, 1 failed.
