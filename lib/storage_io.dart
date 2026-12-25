@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -54,5 +55,16 @@ Future<String> fetchToDocuments(
         await part.delete();
       } catch (_) {}
     }
+  }
+}
+
+/// The SHA-256 of a file on disk as lowercase hex, or null when it cannot be
+/// read. Used to check a downloaded update against the published checksum.
+Future<String?> sha256OfFile(String path) async {
+  try {
+    final digest = await crypto.sha256.bind(File(path).openRead()).first;
+    return digest.toString();
+  } catch (_) {
+    return null;
   }
 }
