@@ -14,3 +14,6 @@ Future<String> fetchToDocuments(
   onProgress?.call(1, 1);
   return url;
 }
+
+/// Nothing is kept in the browser, so there is no file to hash.
+Future<String?> sha256OfFile(String path) async => null;

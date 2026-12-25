@@ -12,12 +12,19 @@ class UpdateInfo {
   final String notes;
   final String apkUrl;
   final int size;
+
+  /// The published SHA-256 of [apkUrl], read from the release's SHA256SUMS
+  /// asset. Null when the release does not publish one, in which case the
+  /// download is accepted but the installer's own signature check is the only
+  /// gate (as it always was).
+  final String? sha256;
   const UpdateInfo({
     required this.tag,
     required this.title,
     required this.notes,
     required this.apkUrl,
     required this.size,
+    this.sha256,
   });
 
   /// "v1.4.2" -> "1.4.2"
@@ -124,6 +131,14 @@ class Updater {
       final tag = (body['tag_name'] as String?)?.trim();
       if (tag == null || tag.isEmpty) return null;
       final assets = (body['assets'] as List<dynamic>? ?? const <dynamic>[]);
+      Map<String, dynamic>? sums;
+      for (final a in assets) {
+        final m = a as Map<String, dynamic>;
+        if (m['name'] == 'SHA256SUMS') {
+          sums = m;
+          break;
+        }
+      }
       Map<String, dynamic>? apk;
       for (final a in assets) {
         final m = a as Map<String, dynamic>;
@@ -147,6 +162,13 @@ class Updater {
       if (apk == null) return null;
       final url = apk['browser_download_url'] as String?;
       if (url == null || url.isEmpty) return null;
+      final sumsUrl = sums?['browser_download_url'] as String?;
+      final fileName = (apk['name'] as String?) ??
+          Uri.parse(url).pathSegments.last;
+      String? digest;
+      if (sumsUrl != null && sumsUrl.isNotEmpty) {
+        digest = await _publishedDigest(sumsUrl, fileName);
+      }
       return UpdateInfo(
         tag: tag,
         title: (body['name'] as String?)?.trim().isNotEmpty == true
@@ -155,7 +177,35 @@ class Updater {
         notes: (body['body'] as String?)?.trim() ?? '',
         apkUrl: url,
         size: (apk['size'] as num?)?.toInt() ?? 0,
+        sha256: digest,
       );
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Reads the SHA-256 for [fileName] out of a `sha256sum`-style file. Returns
+  /// null on any problem: a missing sums file must not block an update, and a
+  /// real mismatch is caught after the download.
+  static Future<String?> _publishedDigest(String url, String fileName) async {
+    final client = http.Client();
+    try {
+      final res = await client
+          .get(Uri.parse(url), headers: <String, String>{'User-Agent': 'SAKINA-app'})
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) return null;
+      for (final line in const LineSplitter().convert(res.body)) {
+        final parts = line.trim().split(RegExp(r'\s+'));
+        if (parts.length < 2) continue;
+        var name = parts.last;
+        if (name.startsWith('*')) name = name.substring(1);
+        if (name == fileName && RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(parts.first)) {
+          return parts.first.toLowerCase();
+        }
+      }
+      return null;
     } catch (_) {
       return null;
     } finally {
@@ -166,12 +216,26 @@ class Updater {
   /// Downloads the APK and returns its path. Progress is 0..1, or -1 when the
   /// server does not say how big the file is. Android only; the browser never
   /// calls this (there is nothing to install from a tab).
+  /// Downloads the APK, checks it against the published SHA-256 when there is
+  /// one, and returns its path. Throws [StateError] on a mismatch, so a release
+  /// asset that was swapped after publication never reaches the installer.
   static Future<String> download(
     UpdateInfo info, {
     void Function(double progress)? onProgress,
-  }) =>
-      fetchToDocuments('sakina_update.apk', info.apkUrl, onProgress: (r, t) {
-        final total = t > 0 ? t : info.size;
-        if (total > 0) onProgress?.call((r / total).clamp(0.0, 1.0));
-      });
+  }) async {
+    final path = await fetchToDocuments('sakina_update.apk', info.apkUrl,
+        onProgress: (r, t) {
+      final total = t > 0 ? t : info.size;
+      if (total > 0) onProgress?.call((r / total).clamp(0.0, 1.0));
+    });
+    final expected = info.sha256;
+    if (expected != null) {
+      // Null in the browser build, where there is no downloaded file to hash.
+      final actual = await sha256OfFile(path);
+      if (actual != null && actual != expected) {
+        throw StateError('checksum mismatch');
+      }
+    }
+    return path;
+  }
 }
