@@ -94,6 +94,11 @@ class MainActivity : FlutterActivity() {
                         openInstallSettings()
                         result.success(null)
                     }
+                    "appSignerSha256" -> result.success(appSignerSha256())
+                    "apkSignerSha256" -> {
+                        val p = call.argument<String>("path")
+                        result.success(if (p == null) null else apkSignerSha256(p))
+                    }
                     "installApk" -> {
                         val path = call.argument<String>("path")
                         result.success(if (path == null) false else installApk(path))
@@ -158,6 +163,58 @@ class MainActivity : FlutterActivity() {
     }
 
     // ---------------------------------------------------------------- updater
+
+    /** Lowercase hex SHA-256 of a certificate's DER bytes. */
+    private fun certSha256(bytes: ByteArray): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        return md.digest(bytes).joinToString("") { String.format("%02x", it) }
+    }
+
+    /** The signing certificate of the copy that is running now. */
+    private fun appSignerSha256(): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = packageManager.getPackageInfo(
+                    packageName, PackageManager.GET_SIGNING_CERTIFICATES
+                )
+                info.signingInfo?.apkContentsSigners?.firstOrNull()
+                    ?.toByteArray()?.let { certSha256(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+                @Suppress("DEPRECATION")
+                info.signatures?.firstOrNull()?.toByteArray()?.let { certSha256(it) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * The signing certificate of an APK file, read from the package archive
+     * without installing it. Android only installs an update signed with the
+     * same certificate as the installed app, so this is what decides whether
+     * the download can go ahead at all.
+     */
+    private fun apkSignerSha256(path: String): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = packageManager.getPackageArchiveInfo(
+                    path, PackageManager.GET_SIGNING_CERTIFICATES
+                ) ?: return null
+                info.signingInfo?.apkContentsSigners?.firstOrNull()
+                    ?.toByteArray()?.let { certSha256(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
+                    ?: return null
+                @Suppress("DEPRECATION")
+                info.signatures?.firstOrNull()?.toByteArray()?.let { certSha256(it) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun canInstallPackages(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
