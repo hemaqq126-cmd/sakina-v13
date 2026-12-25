@@ -534,6 +534,15 @@ class _SakinaShellState extends State<SakinaShell>
           await Updater.download(info, onProgress: (v) => progress.value = v);
       if (!mounted) return;
       closeBar();
+      // Android refuses an update signed with a different certificate. Check
+      // before handing the file to the installer, so a release built on a new
+      // key says what to do instead of failing with the system's error.
+      final mine = await NativeBridge.appSignerSha256();
+      final theirs = await NativeBridge.apkSignerSha256(path);
+      if (mine != null && theirs != null && mine != theirs) {
+        if (mounted) await _showKeyChangeNotice();
+        return;
+      }
       final allowed = await NativeBridge.canInstallPackages();
       if (!allowed) {
         _snack('محتاج تسمح لتذكير إنها تنصّب تحديثات، هفتحلك الإعدادات.');
@@ -544,11 +553,49 @@ class _SakinaShellState extends State<SakinaShell>
       if (!ok && mounted) {
         _snack('مش قادر أفتح شاشة التنصيب.');
       }
+    } on StateError {
+      if (!mounted) return;
+      closeBar();
+      _snack('الملف اللي نزل مش مطابق للبصمة المنشورة، فمش هنصّبه.');
     } catch (_) {
       if (!mounted) return;
       closeBar();
       _snack('التنزيل ما كمّلش. جرّب تاني.');
     }
+  }
+
+  /// The release on offer is signed with a new key, so it cannot be installed
+  /// over this copy. Say it plainly and send them to the download page.
+  Future<void> _showKeyChangeNotice() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: deep,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('التحديث ده محتاج تنصيب من جديد',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: gold, fontSize: 17)),
+        content: const Text(
+            'النسخة الجديدة موقّعة بمفتاح جديد، وأندرويد مش بيقبل ينصّبها فوق '
+            'النسخة اللي عندك. عشان تنصّبها: شيل «تذكير» من إعدادات الموبايل، '
+            'وبعدين نزّلها ونصّبها من جديد من صفحة التنزيل.\n\n'
+            'اللي جوه التطبيق (الورد، التقدّم، الملاحظات) هيتصفّر مع الحذف. '
+            'المصحف والأذكار جوّه التطبيق نفسه، مش هيتأثروا.',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: ivory, fontSize: 13.5, height: 1.8)),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: const Text('بعدين', style: TextStyle(color: muted))),
+          FilledButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold, foregroundColor: ink),
+              child: const Text('صفحة التنزيل')),
+        ],
+      ),
+    );
+    if (go == true) await openExternal(Updater.downloadUrl);
   }
 
   /// If the home-screen ayah widget was tapped, open the mushaf on that ayah.
