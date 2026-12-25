@@ -142,10 +142,18 @@ jobs:
 
       - name: Configure release signing
         env:
-          STORE_PASSWORD: SakinaReleaseKey2026
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          KEYSTORE="$GITHUB_WORKSPACE/signing/sakina-release.jks"
-          test -f "$KEYSTORE" || { echo "missing keystore at $KEYSTORE"; exit 1; }
+          # The keystore and its password live in repository secrets, never in
+          # the repo: a signing key committed here is a key anyone can use to
+          # sign an APK that Android will install as an update over this app.
+          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEYSTORE_B64" ]; then
+            echo "missing repository secret: set STORE_PASSWORD and KEYSTORE_B64"; exit 1
+          fi
+          KEYSTORE="$RUNNER_TEMP/sakina-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+          test -s "$KEYSTORE" || { echo "keystore did not decode from KEYSTORE_B64"; exit 1; }
           {
             echo "storeFile=$KEYSTORE"
             echo "storePassword=$STORE_PASSWORD"
